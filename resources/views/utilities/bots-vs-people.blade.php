@@ -1,0 +1,359 @@
+{{--
+    Bots vs People: the utility page (Tools > Utilities > Bots vs People).
+
+    v-pre: Statamic compiles utility HTML as a Vue template, so Vue would run
+    any {{ }} inside printed text. Paths and user agents come from visitors,
+    so a bot requesting /{{ ...js... }} could otherwise run script in a CP
+    session. v-pre stops Vue compiling this subtree. Keep all markup inside it.
+
+    Inline styles only: Statamic 6 lifts this view's content out of the CP
+    layout, which drops <style> tags, and the CP's own classes change between
+    releases.
+--}}
+@php
+    $r = $report;
+    $t = $r['totals'];
+    $n = fn ($value) => number_format((int) $value);
+    $card = 'background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:10px; padding:20px;';
+    $h2 = 'font-size:16px; font-weight:600; color:#0f172a; margin:0 0 4px;';
+    $muted = 'color:#475569; font-size:13px; line-height:1.5;';
+    // Outside the cards the CP's own background shows through (light or dark
+    // mode), so inherit its text colour instead of fixing one.
+    $outside = 'color:inherit; opacity:.8; font-size:13px; line-height:1.5;';
+    $th = 'text-align:left; font-weight:600; font-size:12px; color:#475569; padding:8px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;';
+    $td = 'padding:8px 10px; border-bottom:1px solid #f1f5f9; font-size:13px; vertical-align:top;';
+    $num = $td . ' text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;';
+    $colours = ['people' => '#15803d', 'suspect' => '#b45309', 'bots' => '#475569'];
+    $url = fn ($days) => cp_route('utilities.bots-vs-people') . '?days=' . $days;
+@endphp
+
+@extends('statamic::layout')
+
+@section('title', 'Bots vs People')
+
+@section('content')
+<div v-pre style="display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
+
+    <header style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:32px 0 0;">
+        <div>
+            <h1 style="font-size:25px; line-height:1.25; font-weight:500; color:inherit; margin:0;">Bots vs People</h1>
+            <p style="{{ $outside }} margin:4px 0 0;">
+                {{ $r['start'] === $r['end'] ? 'Today' : \Carbon\Carbon::parse($r['start'])->format('j M') . ' to ' . \Carbon\Carbon::parse($r['end'])->format('j M Y') }}
+                · {{ $status['source'] === 'log' ? 'from your web server\'s access log' : 'recorded as pages are served' }}
+            </p>
+        </div>
+
+        <nav aria-label="Period">
+            <ul style="display:flex; gap:4px; list-style:none; margin:0; padding:4px; background:#f1f5f9; border-radius:8px;">
+                @foreach ($periods as $period)
+                    @php $current = $period === $r['days']; @endphp
+                    <li>
+                        <a href="{{ $url($period) }}"
+                           @if ($current) aria-current="page" @endif
+                           style="display:block; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:500; text-decoration:none; {{ $current ? 'background:#ffffff; color:#0f172a; box-shadow:0 1px 2px rgba(15,23,42,.12);' : 'color:#334155;' }}">
+                            {{ $period }} days
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </nav>
+    </header>
+
+    @foreach ($status['notices'] as $notice)
+        @php
+            $tone = match ($notice['level']) {
+                'error' => 'background:#fef2f2; border-color:#fecaca; color:#7f1d1d;',
+                'warning' => 'background:#fffbeb; border-color:#fde68a; color:#78350f;',
+                default => 'background:#f0f9ff; border-color:#bae6fd; color:#0c4a6e;',
+            };
+        @endphp
+        <div role="{{ $notice['level'] === 'error' ? 'alert' : 'status' }}" style="border:1px solid; border-radius:8px; padding:12px 14px; font-size:13px; line-height:1.5; {{ $tone }}">
+            {{ $notice['text'] }}
+        </div>
+    @endforeach
+
+    @if (! $r['has_data'])
+        <section style="{{ $card }}" aria-labelledby="bvp-empty">
+            <h2 id="bvp-empty" style="{{ $h2 }}">Nothing recorded yet</h2>
+            @if ($status['source'] === 'log')
+                <p style="{{ $muted }} margin:8px 0 0;">
+                    Bots vs People reads your access log every ten minutes. To read it now, run
+                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan bots-vs-people:import</code>.
+                    To include older logs, pass them to the same command, e.g.
+                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan bots-vs-people:import /var/log/nginx/access.log.2.gz</code>.
+                </p>
+            @else
+                <p style="{{ $muted }} margin:8px 0 0;">
+                    Requests are recorded as your site serves them and counted every five minutes by Laravel's scheduler.
+                    Visit a page on the site, then reload this one. If nothing appears, check
+                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan schedule:run</code>
+                    runs every minute on the server.
+                </p>
+            @endif
+        </section>
+    @else
+
+        {{-- Headline split --}}
+        <section style="{{ $card }}" aria-labelledby="bvp-split">
+            <h2 id="bvp-split" style="{{ $h2 }}">Who requested your pages</h2>
+            <p style="{{ $muted }} margin:0 0 16px;">
+                {{ $n($t['pages']) }} page requests
+                ({{ $n($t['requests']) }} including CSS, JavaScript and images).
+            </p>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-bottom:16px;">
+                @foreach ([
+                    ['key' => 'people', 'label' => 'People', 'share' => $t['people_share'], 'count' => $t['people'], 'note' => $n($r['visitors']['people']) . ' daily visitors, added up'],
+                    ['key' => 'suspect', 'label' => 'Suspected bots', 'share' => $t['suspect_share'], 'count' => $t['suspect'], 'note' => 'Looked like a browser, didn\'t act like one'],
+                    ['key' => 'bots', 'label' => 'Bots', 'share' => $t['bots_share'], 'count' => $t['bots'], 'note' => count($r['bots']) . ' named bots and tools'],
+                ] as $stat)
+                    <div style="border-left:4px solid {{ $colours[$stat['key']] }}; padding-left:12px;">
+                        <div style="font-size:13px; color:#334155; font-weight:500;">{{ $stat['label'] }}</div>
+                        <div style="font-size:28px; font-weight:600; color:#0f172a; line-height:1.2; font-variant-numeric:tabular-nums;">{{ $stat['share'] }}%</div>
+                        <div style="{{ $muted }}">{{ $n($stat['count']) }} page requests · {{ $stat['note'] }}</div>
+                    </div>
+                @endforeach
+            </div>
+
+            <div aria-hidden="true" style="display:flex; height:14px; border-radius:7px; overflow:hidden; background:#e2e8f0;">
+                @foreach (['people' => $t['people_share'], 'suspect' => $t['suspect_share'], 'bots' => $t['bots_share']] as $key => $share)
+                    @if ($share > 0)
+                        <div style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
+                    @endif
+                @endforeach
+            </div>
+        </section>
+
+        {{-- Daily chart --}}
+        <section style="{{ $card }}" aria-labelledby="bvp-daily">
+            <h2 id="bvp-daily" style="{{ $h2 }}">Page requests per day</h2>
+            <p style="{{ $muted }} margin:0 0 12px;">
+                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['people'] }}; border-radius:2px;"></span> People
+                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['suspect'] }}; border-radius:2px; margin-left:10px;"></span> Suspected bots
+                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['bots'] }}; border-radius:2px; margin-left:10px;"></span> Bots
+            </p>
+
+            <div aria-hidden="true" style="display:flex; align-items:flex-end; gap:{{ $r['days'] > 30 ? 1 : 3 }}px; height:160px; border-bottom:1px solid #cbd5e1;">
+                @foreach ($r['series'] as $point)
+                    @php $total = $point['people'] + $point['suspect'] + $point['bots']; @endphp
+                    <div title="{{ \Carbon\Carbon::parse($point['date'])->format('D j M') }}: {{ $n($point['people']) }} people, {{ $n($point['suspect']) }} suspected, {{ $n($point['bots']) }} bots"
+                         style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($total / $r['series_max'] * 100, 2) }}%;">
+                        @foreach (['people', 'suspect', 'bots'] as $key)
+                            @if ($point[$key] > 0)
+                                <div style="flex:{{ $point[$key] }} 0 0; background:{{ $colours[$key] }};"></div>
+                            @endif
+                        @endforeach
+                    </div>
+                @endforeach
+            </div>
+            <div aria-hidden="true" style="display:flex; justify-content:space-between; {{ $muted }} margin-top:4px;">
+                <span>{{ \Carbon\Carbon::parse($r['start'])->format('j M') }}</span>
+                <span>{{ \Carbon\Carbon::parse($r['end'])->format('j M') }}</span>
+            </div>
+
+            <details style="margin-top:12px;">
+                <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Show as a table</summary>
+                <div style="overflow-x:auto; margin-top:8px;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <caption style="text-align:left; {{ $muted }} padding-bottom:6px;">Page requests per day</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" style="{{ $th }}">Day</th>
+                                <th scope="col" style="{{ $th }} text-align:right;">People</th>
+                                <th scope="col" style="{{ $th }} text-align:right;">Suspected bots</th>
+                                <th scope="col" style="{{ $th }} text-align:right;">Bots</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (array_reverse($r['series']) as $point)
+                                <tr>
+                                    <th scope="row" style="{{ $td }} font-weight:400; text-align:left;">{{ \Carbon\Carbon::parse($point['date'])->format('D j M Y') }}</th>
+                                    <td style="{{ $num }}">{{ $n($point['people']) }}</td>
+                                    <td style="{{ $num }}">{{ $n($point['suspect']) }}</td>
+                                    <td style="{{ $num }}">{{ $n($point['bots']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </section>
+
+        {{-- Breakdown by type --}}
+        <section style="{{ $card }}" aria-labelledby="bvp-types">
+            <h2 id="bvp-types" style="{{ $h2 }}">By type of traffic</h2>
+            <p style="{{ $muted }} margin:0 0 12px;">Share is of page requests. All requests also counts CSS, JavaScript and images.</p>
+
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse;">
+                    <thead>
+                        <tr>
+                            <th scope="col" style="{{ $th }}">Type</th>
+                            <th scope="col" style="{{ $th }} text-align:right;">Page requests</th>
+                            <th scope="col" style="{{ $th }} text-align:right;">All requests</th>
+                            <th scope="col" style="{{ $th }} width:30%;">Share</th>
+                            <th scope="col" style="{{ $th }}">Most requested</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($r['categories'] as $row)
+                            @php $bucket = $row['key'] === 'people' ? 'people' : ($row['key'] === 'suspect' ? 'suspect' : 'bots'); @endphp
+                            <tr>
+                                <th scope="row" style="{{ $td }} text-align:left; font-weight:400;">
+                                    <span style="font-weight:600; color:#0f172a;">{{ $row['label'] }}</span>
+                                    <span style="display:block; {{ $muted }} font-size:12px; max-width:320px;">{{ $row['help'] }}</span>
+                                </th>
+                                <td style="{{ $num }}">{{ $n($row['pages']) }}</td>
+                                <td style="{{ $num }}">{{ $n($row['requests']) }}</td>
+                                <td style="{{ $td }}">
+                                    <div style="display:flex; align-items:center; gap:8px;">
+                                        <div aria-hidden="true" style="flex:1; height:8px; background:#f1f5f9; border-radius:4px; overflow:hidden; min-width:60px;">
+                                            <div style="width:{{ $row['share'] }}%; height:100%; background:{{ $colours[$bucket] }};"></div>
+                                        </div>
+                                        <span style="font-variant-numeric:tabular-nums; min-width:44px; text-align:right;">{{ $row['share'] }}%</span>
+                                    </div>
+                                </td>
+                                <td style="{{ $td }} {{ $muted }} font-size:12px;">
+                                    @foreach (array_slice($row['top_paths'], 0, 3) as $path)
+                                        <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:#64748b;">({{ $n($path['count']) }})</span></div>
+                                    @endforeach
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {{-- Bots --}}
+        <section style="{{ $card }}" aria-labelledby="bvp-bots">
+            <h2 id="bvp-bots" style="{{ $h2 }}">Bots by name</h2>
+            <p style="{{ $muted }} margin:0 0 12px;">
+                @if ($status['verify'])
+                    Verified means the requests came from the IP ranges the bot's operator publishes. A request claiming to be one of those bots from anywhere else is listed as fake.
+                @else
+                    Bot verification is switched off, so bots are named by the user agent they send.
+                @endif
+            </p>
+
+            @if ($r['bots'] === [])
+                <p style="{{ $muted }}">No bots recorded in this period.</p>
+            @else
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="{{ $th }}">Bot</th>
+                                <th scope="col" style="{{ $th }}">Type</th>
+                                <th scope="col" style="{{ $th }} text-align:right;">Page requests</th>
+                                <th scope="col" style="{{ $th }} text-align:right;">All requests</th>
+                                <th scope="col" style="{{ $th }}">Checked</th>
+                                <th scope="col" style="{{ $th }}">Most requested</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($r['bots'] as $bot)
+                                <tr>
+                                    <th scope="row" style="{{ $td }} text-align:left; font-weight:400;">
+                                        <span style="font-weight:600; color:#0f172a; overflow-wrap:anywhere;">{{ $bot['name'] }}</span>
+                                        @if ($bot['operator'])
+                                            <span style="display:block; {{ $muted }} font-size:12px;">{{ $bot['operator'] }}</span>
+                                        @endif
+                                    </th>
+                                    <td style="{{ $td }}">{{ $bot['label'] }}</td>
+                                    <td style="{{ $num }}">{{ $n($bot['p']) }}</td>
+                                    <td style="{{ $num }}">{{ $n($bot['r']) }}</td>
+                                    <td style="{{ $td }} white-space:nowrap;">
+                                        @switch ($bot['verification'])
+                                            @case ('verified')
+                                                <span style="color:#15803d; font-weight:500;">✓ Verified</span>
+                                                @break
+                                            @case ('mixed')
+                                                <span style="color:#334155;">Partly verified</span>
+                                                @break
+                                            @case ('unverified')
+                                                <span style="color:#334155;">Not verified yet</span>
+                                                @break
+                                            @case ('fake')
+                                                <span style="color:#b91c1c; font-weight:500;">✕ Fake</span>
+                                                @break
+                                            @default
+                                                <span style="color:#64748b;">By user agent</span>
+                                        @endswitch
+                                    </td>
+                                    <td style="{{ $td }} {{ $muted }} font-size:12px;">
+                                        @foreach ($bot['top_paths'] as $path)
+                                            <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:#64748b;">({{ $n($path['count']) }})</span></div>
+                                        @endforeach
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+
+        {{-- What AI crawlers and people read --}}
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
+            @foreach ([
+                ['id' => 'bvp-ai', 'title' => 'What AI crawlers read', 'intro' => 'The pages AI crawlers and assistants requested most. These are the pages most likely to shape what AI tools say about you.', 'paths' => $r['ai_paths'], 'empty' => 'No AI crawlers in this period.'],
+                ['id' => 'bvp-people', 'title' => 'What people read', 'intro' => 'The pages real visitors requested most.', 'paths' => $r['people_paths'], 'empty' => 'No people recorded in this period.'],
+            ] as $list)
+                <section style="{{ $card }}" aria-labelledby="{{ $list['id'] }}">
+                    <h2 id="{{ $list['id'] }}" style="{{ $h2 }}">{{ $list['title'] }}</h2>
+                    <p style="{{ $muted }} margin:0 0 12px;">{{ $list['intro'] }}</p>
+
+                    @if ($list['paths'] === [])
+                        <p style="{{ $muted }}">{{ $list['empty'] }}</p>
+                    @else
+                        <ol style="list-style:none; margin:0; padding:0;">
+                            @foreach ($list['paths'] as $path)
+                                <li style="display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px;">
+                                    <span style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }}</span>
+                                    <span style="font-variant-numeric:tabular-nums; color:#334155; white-space:nowrap;">{{ $n($path['count']) }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
+
+                    @if ($list['id'] === 'bvp-ai' && $r['ai_bots'] !== [])
+                        <p style="{{ $muted }} margin:12px 0 0;">
+                            From {{ implode(', ', array_map(fn ($bot) => $bot['name'] . ' (' . $n($bot['p']) . ')', array_slice($r['ai_bots'], 0, 6))) }}.
+                        </p>
+                    @endif
+                </section>
+            @endforeach
+        </div>
+
+        @if ($r['visitor_cap'])
+            <p style="{{ $outside }}">Some days reached the visitor limit (bots-vs-people.limits.visitors_per_day), so their visitor counts are a minimum.</p>
+        @endif
+    @endif
+
+    <footer style="{{ $outside }} border-top:1px solid rgba(148,163,184,.4); padding-top:16px;">
+        <p style="margin:0 0 6px;">
+            <strong>How this is counted.</strong>
+            A browser counts as a person once it shows a real browser's signs that day:
+            @if ($status['source'] === 'log')
+                it fetches the page's CSS, JavaScript or images.
+            @else
+                it sends the headers every current browser sends.
+            @endif
+            Bots are named by user agent and, where the operator publishes its IP ranges, checked against them.
+            No IP addresses or cookies are stored: visitors are a hash that changes every day.
+        </p>
+        <p style="margin:0;">
+            @if ($status['first_date'])
+                Recording since {{ \Carbon\Carbon::parse($status['first_date'])->format('j F Y') }}.
+            @endif
+            @if ($status['last_aggregate'] || $status['last_import'])
+                Last counted {{ \Carbon\Carbon::createFromTimestamp(max((int) $status['last_aggregate'], (int) $status['last_import']))->diffForHumans() }}.
+            @endif
+            @if ($branded)
+                Bots vs People by <a href="https://d3creative.uk/?utm_source=bots-vs-people&amp;utm_medium=cp&amp;utm_campaign=utility" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">D3 Creative</a>.
+            @endif
+        </p>
+    </footer>
+</div>
+@endsection
