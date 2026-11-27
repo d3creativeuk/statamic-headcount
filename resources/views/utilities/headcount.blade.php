@@ -138,7 +138,7 @@
             <div aria-hidden="true" style="display:flex; align-items:flex-end; gap:{{ $r['days'] > 30 ? 1 : 3 }}px; height:160px; border-bottom:1px solid #cbd5e1;">
                 @foreach ($r['series'] as $point)
                     @php $total = $point['people'] + $point['suspect'] + $point['bots']; @endphp
-                    <div title="{{ \Carbon\Carbon::parse($point['date'])->format('D j M') }}: {{ $n($point['people']) }} people, {{ $n($point['suspect']) }} suspected, {{ $n($point['bots']) }} bots"
+                    <div title="{{ \Carbon\Carbon::parse($point['date'])->format('D j M') }}: {{ $n($point['people']) }} humans, {{ $n($point['suspect']) }} suspected, {{ $n($point['bots']) }} bots"
                          style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($total / $r['series_max'] * 100, 2) }}%;">
                         @foreach (['people', 'suspect', 'bots'] as $key)
                             @if ($point[$key] > 0)
