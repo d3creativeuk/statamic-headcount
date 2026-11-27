@@ -117,6 +117,12 @@ final class Aggregator
                 self::addCapped($day['pp'][$category], $hit->path, $pathLimit);
             }
 
+            // Paths that don't exist, asked for by anything but a person:
+            // what's still getting past the web server's own blocks.
+            if (in_array($hit->status, [404, 410], true) && $category !== Category::PEOPLE) {
+                self::addCapped($day['nf'], $hit->path, $pathLimit);
+            }
+
             if ($bot = $result['bot']) {
                 $entry = $day['b'][$bot] ?? ['c' => $category, 'r' => 0, 'p' => 0, 'ok' => 0, 'un' => 0];
                 $entry['r']++;

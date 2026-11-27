@@ -328,6 +328,58 @@
             @endforeach
         </div>
 
+        {{-- Missing pages and suggested NGINX rules --}}
+        @if (! empty($missing['paths']))
+            <section style="{{ $card }}" aria-labelledby="hc-missing">
+                <h2 id="hc-missing" style="{{ $h2 }}">Missing pages bots asked for</h2>
+                <p style="{{ $muted }} margin:0 0 12px;">
+                    Paths that returned "not found" to bots and scanners. Requests your web server already blocks never reach Headcount,
+                    so every one of these still cost your site a PHP request. Blocking them in NGINX stops that.
+                </p>
+
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="{{ $th }}">Path</th>
+                                <th scope="col" style="{{ $th }} text-align:right;">Requests</th>
+                                <th scope="col" style="{{ $th }}">Suggested rule</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (array_slice($missing['paths'], 0, 20) as $row)
+                                <tr>
+                                    <th scope="row" style="{{ $td }} text-align:left; font-weight:400; overflow-wrap:anywhere;">{{ $row['path'] }}</th>
+                                    <td style="{{ $num }}">{{ $n($row['count']) }}</td>
+                                    <td style="{{ $td }}">
+                                        @if ($row['rule'])
+                                            <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px;">{{ $row['rule'] }}</code>
+                                        @else
+                                            <span style="{{ $muted }} font-size:12px;">{{ $row['note'] }}</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($missing['rules'])
+                    <details style="margin-top:16px;">
+                        <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Suggested NGINX rules</summary>
+                        <p style="{{ $muted }} margin:10px 0 8px;">
+                            Review every line before using it: a rule blocks the whole path, so make sure none could become a real page.
+                            Paths under a real section of your site are never suggested. Click the rules to select them all.
+                            <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
+                        </p>
+                        <pre style="user-select:all; background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0; white-space:pre;">{{ $missing['rules'] }}</pre>
+                    </details>
+                @else
+                    <p style="{{ $muted }} margin:12px 0 0;">Nothing has been requested often enough yet to suggest a rule.</p>
+                @endif
+            </section>
+        @endif
+
         @if ($r['visitor_cap'])
             <p style="{{ $outside }}">Some days reached the visitor limit (headcount.limits.visitors_per_day), so their visitor counts are a minimum.</p>
         @endif

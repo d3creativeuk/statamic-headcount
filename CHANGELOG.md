@@ -6,6 +6,23 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are git-tag driven
 (`composer.json` carries no `version` field).
 
+## [Unreleased]
+
+### Added
+
+- **Missing pages bots asked for.** The utility lists paths that returned 404 or 410 to anything
+  but a person, which is exactly what's still getting past the web server's own blocks, and
+  suggests NGINX rules to stop them reaching PHP: first path segments (`/wp-admin`, `/.env`),
+  file types a Statamic site never serves (`.sql`, `.bak`), and script files other than
+  `/index.php`. Nothing that belongs to an entry, term, route or public file is ever suggested,
+  and a missing page under a real section is flagged as a possible old URL to redirect instead.
+- **`headcount:nginx-rules`** prints the same rules in the terminal.
+
+### Changed
+
+- **New colours.** Ochre for humans, terracotta for suspected bots and blue for bots, with a gap
+  between stacked segments.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added

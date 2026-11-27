@@ -4,11 +4,13 @@ namespace D3Creative\Headcount;
 
 use D3Creative\Headcount\Console\Commands\AggregateCommand;
 use D3Creative\Headcount\Console\Commands\ImportCommand;
+use D3Creative\Headcount\Console\Commands\NginxRulesCommand;
 use D3Creative\Headcount\Console\Commands\PruneCommand;
 use D3Creative\Headcount\Console\Commands\RefreshRangesCommand;
 use D3Creative\Headcount\Console\Commands\ReportCommand;
 use D3Creative\Headcount\Http\Middleware\RecordRequest;
 use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Reports\NginxRules;
 use D3Creative\Headcount\Reports\Report;
 use D3Creative\Headcount\Reports\Status;
 use D3Creative\Headcount\Storage\Aggregator;
@@ -70,6 +72,7 @@ class ServiceProvider extends AddonServiceProvider
                 PruneCommand::class,
                 RefreshRangesCommand::class,
                 ReportCommand::class,
+                NginxRulesCommand::class,
             ]);
 
             $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $this->registerSchedule($schedule));
@@ -98,10 +101,29 @@ class ServiceProvider extends AddonServiceProvider
 
         return [
             'report' => Report::make($days),
+            'missing' => $this->missingPages($days),
             'status' => Status::get(),
             'periods' => Report::PERIODS,
             'branded' => filter_var(config('headcount.branding.enabled', true), FILTER_VALIDATE_BOOLEAN),
         ];
+    }
+
+    /**
+     * Missing pages and suggested NGINX rules. Reads every entry and term to
+     * protect real sections, so a failure there is reported and the section
+     * left out, rather than breaking the page.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function missingPages(int $days): ?array
+    {
+        try {
+            return NginxRules::forPeriod($days);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /**

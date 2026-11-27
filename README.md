@@ -162,6 +162,38 @@ Once a week the scheduler downloads the IP range lists that Google, Bing, Apple,
 
 To download the lists straight away, run `php artisan headcount:ranges`. To switch checking off, set `HEADCOUNT_VERIFY=false`.
 
+## Missing pages and NGINX rules
+
+Vulnerability scanners ask for thousands of paths your site doesn't have: `/wp-login.php`, `/.env`, `/.git/config`, `/phpmyadmin`. Each one boots PHP and Statamic just to return a 404. The utility's **Missing pages bots asked for** section lists the paths that returned 404 or 410 to anything that wasn't a person, and turns them into NGINX rules that answer them before PHP runs.
+
+Requests your web server already blocks never reach Headcount, so the list is exactly what's still getting through. Add a rule, and those paths stop appearing.
+
+The suggestions come in three kinds, in the same shape as a hand-written blocklist:
+
+```nginx
+# /.git (114), /config (94), /.aws (92), /phpmyadmin (91)
+location ~* ^/(\.git|config|\.aws|phpmyadmin)([/.]|$) { access_log off; log_not_found off; return 444; }
+
+# Backup, config and secret files: .sql (101), .env (87)
+location ~* \.(sql|env)$ { access_log off; log_not_found off; return 444; }
+
+# PHP and other script files (473 requests). Statamic only runs PHP through
+# /index.php, which the lookahead leaves alone.
+location ~* ^/(?!index\.php$).+\.(php\d?|phtml|phar|asp|aspx|jsp|cgi)$ { access_log off; log_not_found off; return 444; }
+```
+
+`return 444` closes the connection without sending anything, and `access_log off` keeps the blocked noise out of your log.
+
+To keep the rules from blocking real pages:
+
+- **Nothing real is ever suggested.** A path isn't suggested if its first part belongs to an entry, a taxonomy term, a Laravel route, a file in `public/`, or Statamic itself (`/cp`, `/!/`, `/img`, `/vendor`). A missing page under a real section, such as `/blog/an-old-post`, is flagged as a possible old URL that may want a redirect instead.
+- **Only file types a Statamic site never serves** get a file-type rule. Archives such as `.zip` are left out, because they can be real downloads.
+- **Each rule needs at least 3 requests**, so a one-off typo doesn't become a rule.
+
+Review every line before you use it. A first-part rule blocks the whole path, and a page you create later could share it. Add the rules to your site's `server` block above the PHP location, then run `sudo nginx -t && sudo systemctl reload nginx`. On Ploi or Forge, add them through the site's NGINX configuration so they aren't overwritten.
+
+`php artisan headcount:nginx-rules --days=30` prints the same rules in the terminal.
+
 ## Commands
 
 | Command | What it does |
@@ -171,6 +203,7 @@ To download the lists straight away, run `php artisan headcount:ranges`. To swit
 | `headcount:import` | Reads new lines from the configured logs (every ten minutes when the source is `log`) |
 | `headcount:import <files>` | Imports whole log files once, such as older rotated logs |
 | `headcount:ranges` | Downloads the published bot IP ranges (weekly) |
+| `headcount:nginx-rules --days=30` | Suggests NGINX rules for paths bots asked for that don't exist |
 | `headcount:prune` | Deletes days older than the retention period (nightly) |
 
 ## Configuration

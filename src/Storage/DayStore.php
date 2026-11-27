@@ -11,6 +11,7 @@ use D3Creative\Headcount\Support\Storage;
  *   b     per bot name: c = category, r, p, ok = verified, un = not verifiable
  *   pp    per category: page requests by path (top N, the rest in OTHER_PATHS)
  *   bp    per bot name: page requests by path (top N)
+ *   nf    paths that returned 404 or 410 to anything but a person (top N)
  *   vis   daily unique visitors: people, suspect
  *   vmap  today's and yesterday's browser visitors (hash => 1 real, 0 not yet),
  *         dropped by the nightly prune once the day can't change
