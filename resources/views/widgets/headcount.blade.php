@@ -1,7 +1,7 @@
 {{-- Dashboard widget. v-pre and inline styles for the same reasons as the utility view. --}}
 @php
     $t = $report['totals'];
-    $colours = ['people' => '#15803d', 'suspect' => '#b45309', 'bots' => '#475569'];
+    $colours = ['people' => '#B38E2E', 'suspect' => '#A84B38', 'bots' => '#4F80C2'];
 @endphp
 <div v-pre style="background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:10px; padding:16px 20px;">
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:12px;">
@@ -21,7 +21,7 @@
             @endforeach
         </div>
 
-        <div aria-hidden="true" style="display:flex; height:10px; border-radius:5px; overflow:hidden; background:#e2e8f0; margin-bottom:12px;">
+        <div aria-hidden="true" style="display:flex; gap:2px; height:10px; border-radius:5px; overflow:hidden; background:#ffffff; margin-bottom:12px;">
             @foreach (['people' => $t['people_share'], 'suspect' => $t['suspect_share'], 'bots' => $t['bots_share']] as $key => $share)
                 @if ($share > 0)
                     <div style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>

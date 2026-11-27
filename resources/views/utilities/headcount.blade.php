@@ -23,7 +23,7 @@
     $th = 'text-align:left; font-weight:600; font-size:12px; color:#475569; padding:8px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;';
     $td = 'padding:8px 10px; border-bottom:1px solid #f1f5f9; font-size:13px; vertical-align:top;';
     $num = $td . ' text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;';
-    $colours = ['people' => '#15803d', 'suspect' => '#b45309', 'bots' => '#475569'];
+    $colours = ['people' => '#B38E2E', 'suspect' => '#A84B38', 'bots' => '#4F80C2'];
     $url = fn ($days) => cp_route('utilities.headcount') . '?days=' . $days;
 @endphp
 
@@ -117,7 +117,7 @@
                 @endforeach
             </div>
 
-            <div aria-hidden="true" style="display:flex; height:14px; border-radius:7px; overflow:hidden; background:#e2e8f0;">
+            <div aria-hidden="true" style="display:flex; gap:2px; height:14px; border-radius:7px; overflow:hidden; background:#ffffff;">
                 @foreach (['people' => $t['people_share'], 'suspect' => $t['suspect_share'], 'bots' => $t['bots_share']] as $key => $share)
                     @if ($share > 0)
                         <div style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
@@ -139,7 +139,7 @@
                 @foreach ($r['series'] as $point)
                     @php $total = $point['people'] + $point['suspect'] + $point['bots']; @endphp
                     <div title="{{ \Carbon\Carbon::parse($point['date'])->format('D j M') }}: {{ $n($point['people']) }} humans, {{ $n($point['suspect']) }} suspected, {{ $n($point['bots']) }} bots"
-                         style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($total / $r['series_max'] * 100, 2) }}%;">
+                         style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; gap:2px; height:{{ round($total / $r['series_max'] * 100, 2) }}%;">
                         @foreach (['people', 'suspect', 'bots'] as $key)
                             @if ($point[$key] > 0)
                                 <div style="flex:{{ $point[$key] }} 0 0; background:{{ $colours[$key] }};"></div>
