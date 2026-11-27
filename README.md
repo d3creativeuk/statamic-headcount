@@ -1,6 +1,6 @@
 # Headcount by D3 Creative
 
-**Bots vs Humans for Statamic.** See how much of your site's traffic is real people and how much is bots, which bots they are, and which pages the AI crawlers read.
+**Headcount for Statamic.** See how much of your site's traffic is real people and how much is bots, which bots they are, and which pages the AI crawlers read.
 
 Analytics tools like Google Analytics, Plausible and Fathom count visitors whose browser runs their JavaScript, and they filter out the bots they recognise. That makes them good at counting people. It also means they can't tell you how much of your traffic isn't people at all: search engines, AI crawlers, SEO tools, uptime monitors, link previews, scripts and vulnerability scanners.
 
