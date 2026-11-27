@@ -29,6 +29,8 @@ composer require d3creative/statamic-headcount
 
 That's all for the default setup. Requests are recorded from the next page load, counted every five minutes by the scheduler, and shown under **Tools → Utilities → Headcount** in the Control Panel.
 
+![The Headcount utility in the Statamic Control Panel, showing 30 days of demo traffic split into humans, suspected bots and bots](art/headcount-screenshot.jpg)
+
 Super admins see the utility straight away. To give a role access, tick **Headcount** under Utilities in the role's permissions.
 
 To change any setting, publish the config file:
