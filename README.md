@@ -14,6 +14,8 @@ Headcount counts every request on the server and sorts it:
 
 Everything stays on your server. No IP addresses or cookies are stored. See [Privacy](#privacy).
 
+![Headcount by D3 Creative](art/headcount-art.jpg)
+
 ## Requirements
 
 - Statamic 6 and PHP 8.3+
