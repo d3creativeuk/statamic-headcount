@@ -11,7 +11,7 @@
 | come before "Googlebot" would match nothing else).
 |
 | category: search, ai, seo, social, monitor, tool, library, scanner
-| verify:   a key of bots-vs-people.verify.sources. When set, a request from
+| verify:   a key of headcount.verify.sources. When set, a request from
 |           outside that operator's published IP ranges counts as a fake.
 |
 | Sources: each operator's own crawler documentation.

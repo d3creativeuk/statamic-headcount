@@ -1,12 +1,12 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Tests\Unit;
+namespace D3Creative\Headcount\Tests\Unit;
 
-use D3Creative\BotsVsPeople\Http\Middleware\RecordRequest;
-use D3Creative\BotsVsPeople\Ingest\Buffer;
-use D3Creative\BotsVsPeople\Storage\Aggregator;
-use D3Creative\BotsVsPeople\Storage\DayStore;
-use D3Creative\BotsVsPeople\Tests\TestCase;
+use D3Creative\Headcount\Http\Middleware\RecordRequest;
+use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Storage\Aggregator;
+use D3Creative\Headcount\Storage\DayStore;
+use D3Creative\Headcount\Tests\TestCase;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -82,14 +82,14 @@ class MiddlewareTest extends TestCase
 
     public function test_the_control_panel_isnt_recorded(): void
     {
-        $this->record('/cp/utilities/bots-vs-people', self::CHROME);
+        $this->record('/cp/utilities/headcount', self::CHROME);
 
         $this->assertSame(0, Buffer::size());
     }
 
     public function test_a_full_buffer_stops_recording_and_says_so(): void
     {
-        config(['bots-vs-people.limits.buffer_megabytes' => 1]);
+        config(['headcount.limits.buffer_megabytes' => 1]);
         @mkdir(dirname(Buffer::file()), 0775, true);
         file_put_contents(Buffer::file(), str_repeat('x', 1024 * 1024));
 
@@ -101,7 +101,7 @@ class MiddlewareTest extends TestCase
 
     public function test_terminate_never_throws(): void
     {
-        config(['bots-vs-people.limits.buffer_megabytes' => 'not a number']);
+        config(['headcount.limits.buffer_megabytes' => 'not a number']);
 
         (new RecordRequest)->terminate(Request::create('/'), new Response);
 
@@ -114,7 +114,7 @@ class MiddlewareTest extends TestCase
         $before = file_get_contents(Buffer::file());
 
         // A days folder that's a file makes every write fail.
-        @mkdir($this->storage . '/app/bots-vs-people', 0775, true);
+        @mkdir($this->storage . '/app/headcount', 0775, true);
         file_put_contents(DayStore::directory(), 'not a folder');
 
         try {

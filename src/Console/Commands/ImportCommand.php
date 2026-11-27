@@ -1,17 +1,17 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Console\Commands;
+namespace D3Creative\Headcount\Console\Commands;
 
-use D3Creative\BotsVsPeople\Ingest\LogImporter;
+use D3Creative\Headcount\Ingest\LogImporter;
 use Illuminate\Console\Command;
 
 class ImportCommand extends Command
 {
-    protected $signature = 'bots-vs-people:import
-        {files?* : Whole log files to import once, such as older rotated logs (.gz is fine). Leave out to read new lines from the logs in BOTS_VS_PEOPLE_LOG_PATHS}
+    protected $signature = 'headcount:import
+        {files?* : Whole log files to import once, such as older rotated logs (.gz is fine). Leave out to read new lines from the logs in HEADCOUNT_LOG_PATHS}
         {--force : Import a file again even though it was imported before}';
 
-    protected $description = 'Read web server access logs into Bots vs People';
+    protected $description = 'Read web server access logs into Headcount';
 
     public function handle(): int
     {
@@ -20,10 +20,10 @@ class ImportCommand extends Command
         $failed = false;
 
         if ($files === []) {
-            $paths = (array) config('bots-vs-people.log.paths', []);
+            $paths = (array) config('headcount.log.paths', []);
 
             if ($paths === []) {
-                $this->components->error('No logs are set. Add BOTS_VS_PEOPLE_LOG_PATHS to your .env, or pass a file to import once.');
+                $this->components->error('No logs are set. Add HEADCOUNT_LOG_PATHS to your .env, or pass a file to import once.');
 
                 return self::FAILURE;
             }

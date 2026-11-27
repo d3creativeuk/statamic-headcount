@@ -1,18 +1,18 @@
 <?php
 
-namespace D3Creative\BotsVsPeople;
+namespace D3Creative\Headcount;
 
-use D3Creative\BotsVsPeople\Console\Commands\AggregateCommand;
-use D3Creative\BotsVsPeople\Console\Commands\ImportCommand;
-use D3Creative\BotsVsPeople\Console\Commands\PruneCommand;
-use D3Creative\BotsVsPeople\Console\Commands\RefreshRangesCommand;
-use D3Creative\BotsVsPeople\Console\Commands\ReportCommand;
-use D3Creative\BotsVsPeople\Http\Middleware\RecordRequest;
-use D3Creative\BotsVsPeople\Ingest\Buffer;
-use D3Creative\BotsVsPeople\Reports\Report;
-use D3Creative\BotsVsPeople\Reports\Status;
-use D3Creative\BotsVsPeople\Storage\Aggregator;
-use D3Creative\BotsVsPeople\Verification\IpRanges;
+use D3Creative\Headcount\Console\Commands\AggregateCommand;
+use D3Creative\Headcount\Console\Commands\ImportCommand;
+use D3Creative\Headcount\Console\Commands\PruneCommand;
+use D3Creative\Headcount\Console\Commands\RefreshRangesCommand;
+use D3Creative\Headcount\Console\Commands\ReportCommand;
+use D3Creative\Headcount\Http\Middleware\RecordRequest;
+use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Reports\Report;
+use D3Creative\Headcount\Reports\Status;
+use D3Creative\Headcount\Storage\Aggregator;
+use D3Creative\Headcount\Verification\IpRanges;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Statamic\Facades\Utility;
@@ -21,7 +21,7 @@ use Statamic\Providers\AddonServiceProvider;
 class ServiceProvider extends AddonServiceProvider
 {
     protected $widgets = [
-        Widgets\BotsVsPeopleWidget::class,
+        Widgets\HeadcountWidget::class,
     ];
 
     /**
@@ -35,16 +35,16 @@ class ServiceProvider extends AddonServiceProvider
     {
         parent::register();
 
-        $this->mergeConfigFrom(__DIR__ . '/../config/bots-vs-people.php', 'bots-vs-people');
+        $this->mergeConfigFrom(__DIR__ . '/../config/headcount.php', 'headcount');
     }
 
     public function bootAddon(): void
     {
-        $this->loadViewsFrom(__DIR__ . '/../resources/views', 'bots-vs-people');
+        $this->loadViewsFrom(__DIR__ . '/../resources/views', 'headcount');
 
         $this->publishes([
-            __DIR__ . '/../config/bots-vs-people.php' => config_path('bots-vs-people.php'),
-        ], 'bots-vs-people-config');
+            __DIR__ . '/../config/headcount.php' => config_path('headcount.php'),
+        ], 'headcount-config');
 
         // Every front-end request runs through the web group, and Statamic's
         // half-measure static cache answers inside it. RecordRequest does its
@@ -54,12 +54,12 @@ class ServiceProvider extends AddonServiceProvider
 
         Utility::extend(function () {
             Utility::register(
-                Utility::make('bots-vs-people')
-                    ->title('Bots vs People')
-                    ->navTitle('Bots vs People')
+                Utility::make('headcount')
+                    ->title('Headcount')
+                    ->navTitle('Headcount')
                     ->icon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="8" height="8" rx="2"/><path d="M7 8V5.5M5.5 11.5h.01M8.5 11.5h.01"/><circle cx="17" cy="9" r="2.5"/><path d="M13 19c0-2.2 1.8-4 4-4s4 1.8 4 4"/></svg>')
-                    ->description('How much of your traffic is people and how much is bots, and what the AI crawlers read.')
-                    ->view('bots-vs-people::utilities.bots-vs-people', fn ($request) => $this->utilityData($request))
+                    ->description('Bots vs Humans. How much of your traffic is people and how much is bots, and what the AI crawlers read.')
+                    ->view('headcount::utilities.headcount', fn ($request) => $this->utilityData($request))
             );
         });
 
@@ -100,7 +100,7 @@ class ServiceProvider extends AddonServiceProvider
             'report' => Report::make($days),
             'status' => Status::get(),
             'periods' => Report::PERIODS,
-            'branded' => filter_var(config('bots-vs-people.branding.enabled', true), FILTER_VALIDATE_BOOLEAN),
+            'branded' => filter_var(config('headcount.branding.enabled', true), FILTER_VALIDATE_BOOLEAN),
         ];
     }
 
@@ -114,28 +114,28 @@ class ServiceProvider extends AddonServiceProvider
     public function registerSchedule(Schedule $schedule): void
     {
         try {
-            if (! filter_var(config('bots-vs-people.enabled', true), FILTER_VALIDATE_BOOLEAN)) {
+            if (! filter_var(config('headcount.enabled', true), FILTER_VALIDATE_BOOLEAN)) {
                 return;
             }
 
-            if (config('bots-vs-people.source', 'middleware') === 'log') {
-                $schedule->command('bots-vs-people:import')
-                    ->cron((string) config('bots-vs-people.log.schedule', '*/10 * * * *'))
+            if (config('headcount.source', 'middleware') === 'log') {
+                $schedule->command('headcount:import')
+                    ->cron((string) config('headcount.log.schedule', '*/10 * * * *'))
                     ->onOneServer()
                     ->withoutOverlapping(30);
             } else {
                 // A cheap size check, so the scheduler doesn't boot a whole
                 // artisan process every five minutes for nothing.
-                $schedule->command('bots-vs-people:aggregate')
+                $schedule->command('headcount:aggregate')
                     ->everyFiveMinutes()
                     ->when(fn () => Buffer::size() > 0)
                     ->withoutOverlapping(30);
             }
 
-            $schedule->command('bots-vs-people:prune')->dailyAt('03:17')->onOneServer()->withoutOverlapping(30);
+            $schedule->command('headcount:prune')->dailyAt('03:17')->onOneServer()->withoutOverlapping(30);
 
             if (IpRanges::enabled()) {
-                $schedule->command('bots-vs-people:ranges')
+                $schedule->command('headcount:ranges')
                     ->dailyAt('04:23')
                     ->when(fn () => IpRanges::isStale())
                     ->onOneServer()

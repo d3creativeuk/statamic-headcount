@@ -1,6 +1,6 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Support;
+namespace D3Creative\Headcount\Support;
 
 /**
  * Small bits of bookkeeping: when things last ran, how far into each log

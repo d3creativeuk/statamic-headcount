@@ -1,21 +1,21 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Console\Commands;
+namespace D3Creative\Headcount\Console\Commands;
 
 use Carbon\CarbonImmutable;
-use D3Creative\BotsVsPeople\Storage\DayStore;
+use D3Creative\Headcount\Storage\DayStore;
 use Illuminate\Console\Command;
 
 class PruneCommand extends Command
 {
-    protected $signature = 'bots-vs-people:prune';
+    protected $signature = 'headcount:prune';
 
     protected $description = 'Delete days older than the retention period, and drop visitor hashes from days that are finished';
 
     public function handle(): int
     {
         $today = CarbonImmutable::now((string) config('app.timezone', 'UTC'))->startOfDay();
-        $keep = max(1, (int) config('bots-vs-people.retention_days', 90));
+        $keep = max(1, (int) config('headcount.retention_days', 90));
         $oldest = $today->subDays($keep - 1)->toDateString();
 
         // A request can still arrive for yesterday (the log is read a few

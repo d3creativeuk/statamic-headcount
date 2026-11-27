@@ -6,7 +6,7 @@
          cacheDirectory=".phpunit.cache"
          failOnWarning="true">
     <testsuites>
-        <testsuite name="Bots vs People">
+        <testsuite name="Headcount">
             <directory>tests</directory>
         </testsuite>
     </testsuites>

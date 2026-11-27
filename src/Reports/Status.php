@@ -1,11 +1,11 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Reports;
+namespace D3Creative\Headcount\Reports;
 
-use D3Creative\BotsVsPeople\Ingest\Buffer;
-use D3Creative\BotsVsPeople\Storage\DayStore;
-use D3Creative\BotsVsPeople\Support\State;
-use D3Creative\BotsVsPeople\Verification\IpRanges;
+use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Storage\DayStore;
+use D3Creative\Headcount\Support\State;
+use D3Creative\Headcount\Verification\IpRanges;
 
 /**
  * How recording is set up and whether it's working, as plain-English
@@ -19,18 +19,18 @@ final class Status
     public static function get(): array
     {
         $state = State::all();
-        $source = (string) config('bots-vs-people.source', 'middleware');
-        $enabled = filter_var(config('bots-vs-people.enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $source = (string) config('headcount.source', 'middleware');
+        $enabled = filter_var(config('headcount.enabled', true), FILTER_VALIDATE_BOOLEAN);
         $ranges = IpRanges::data();
         $dates = DayStore::dates();
         $notices = [];
 
         if (! $enabled) {
-            $notices[] = ['level' => 'info', 'text' => 'Recording is switched off (BOTS_VS_PEOPLE_ENABLED=false). The figures below are from before it was.'];
+            $notices[] = ['level' => 'info', 'text' => 'Recording is switched off (HEADCOUNT_ENABLED=false). The figures below are from before it was.'];
         }
 
         if (! in_array($source, ['middleware', 'log'], true)) {
-            $notices[] = ['level' => 'error', 'text' => "BOTS_VS_PEOPLE_SOURCE is \"{$source}\". Set it to middleware or log. Nothing is being recorded."];
+            $notices[] = ['level' => 'error', 'text' => "HEADCOUNT_SOURCE is \"{$source}\". Set it to middleware or log. Nothing is being recorded."];
         }
 
         if ($enabled && $source === 'middleware' && config('statamic.static_caching.strategy') === 'full') {
@@ -38,10 +38,10 @@ final class Status
         }
 
         if ($enabled && $source === 'log') {
-            $paths = (array) config('bots-vs-people.log.paths', []);
+            $paths = (array) config('headcount.log.paths', []);
 
             if ($paths === []) {
-                $notices[] = ['level' => 'error', 'text' => 'The log source is selected but no log is set. Add BOTS_VS_PEOPLE_LOG_PATHS to your .env.'];
+                $notices[] = ['level' => 'error', 'text' => 'The log source is selected but no log is set. Add HEADCOUNT_LOG_PATHS to your .env.'];
             }
 
             foreach ((array) ($state['logs'] ?? []) as $path => $log) {

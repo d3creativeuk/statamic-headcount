@@ -1,15 +1,15 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Ingest;
+namespace D3Creative\Headcount\Ingest;
 
-use D3Creative\BotsVsPeople\Support\Storage;
+use D3Creative\Headcount\Support\Storage;
 
 /**
  * Requests recorded by the middleware, one JSON line each, waiting for the
  * scheduler to count them. Appending a line is all a web request does, so
  * recording costs a page next to nothing.
  *
- * Capped at bots-vs-people.limits.buffer_megabytes: if the scheduler isn't
+ * Capped at headcount.limits.buffer_megabytes: if the scheduler isn't
  * running, recording stops at the cap rather than filling the disk, and the
  * Control Panel says so.
  */
@@ -28,7 +28,7 @@ final class Buffer
     public static function append(Hit $hit): bool
     {
         $file = self::file();
-        $limit = max(1, (int) config('bots-vs-people.limits.buffer_megabytes', 20)) * 1024 * 1024;
+        $limit = max(1, (int) config('headcount.limits.buffer_megabytes', 20)) * 1024 * 1024;
 
         clearstatcache(true, $file);
 

@@ -1,14 +1,14 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Ingest;
+namespace D3Creative\Headcount\Ingest;
 
 use Carbon\Carbon;
-use D3Creative\BotsVsPeople\Classification\Catalogue;
-use D3Creative\BotsVsPeople\Storage\Aggregator;
-use D3Creative\BotsVsPeople\Support\State;
-use D3Creative\BotsVsPeople\Support\Storage;
-use D3Creative\BotsVsPeople\Support\Visitor;
-use D3Creative\BotsVsPeople\Verification\IpRanges;
+use D3Creative\Headcount\Classification\Catalogue;
+use D3Creative\Headcount\Storage\Aggregator;
+use D3Creative\Headcount\Support\State;
+use D3Creative\Headcount\Support\Storage;
+use D3Creative\Headcount\Support\Visitor;
+use D3Creative\Headcount\Verification\IpRanges;
 
 /**
  * Reads access logs into the daily totals.
@@ -41,7 +41,7 @@ final class LogImporter
         $results = [];
 
         Storage::withLock('aggregate', function () use (&$results) {
-            foreach ((array) config('bots-vs-people.log.paths', []) as $path) {
+            foreach ((array) config('headcount.log.paths', []) as $path) {
                 if (is_string($path) && $path !== '') {
                     $results[$path] = $this->importIncremental($path);
                 }

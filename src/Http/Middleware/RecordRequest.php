@@ -1,16 +1,16 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Http\Middleware;
+namespace D3Creative\Headcount\Http\Middleware;
 
 use Closure;
-use D3Creative\BotsVsPeople\Classification\Catalogue;
-use D3Creative\BotsVsPeople\Classification\Classifier;
-use D3Creative\BotsVsPeople\Ingest\Buffer;
-use D3Creative\BotsVsPeople\Ingest\Exclusions;
-use D3Creative\BotsVsPeople\Ingest\Hit;
-use D3Creative\BotsVsPeople\Ingest\Paths;
-use D3Creative\BotsVsPeople\Support\Visitor;
-use D3Creative\BotsVsPeople\Verification\IpRanges;
+use D3Creative\Headcount\Classification\Catalogue;
+use D3Creative\Headcount\Classification\Classifier;
+use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Ingest\Exclusions;
+use D3Creative\Headcount\Ingest\Hit;
+use D3Creative\Headcount\Ingest\Paths;
+use D3Creative\Headcount\Support\Visitor;
+use D3Creative\Headcount\Verification\IpRanges;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -45,8 +45,8 @@ class RecordRequest
 
     public static function configuredForMiddleware(): bool
     {
-        return filter_var(config('bots-vs-people.enabled', true), FILTER_VALIDATE_BOOLEAN)
-            && config('bots-vs-people.source', 'middleware') === 'middleware';
+        return filter_var(config('headcount.enabled', true), FILTER_VALIDATE_BOOLEAN)
+            && config('headcount.source', 'middleware') === 'middleware';
     }
 
     public static function recording(): bool

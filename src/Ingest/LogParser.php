@@ -1,6 +1,6 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Ingest;
+namespace D3Creative\Headcount\Ingest;
 
 /**
  * Reads one line of the "combined" access log format, which NGINX (as

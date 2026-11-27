@@ -1,14 +1,14 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Storage;
+namespace D3Creative\Headcount\Storage;
 
 use Carbon\Carbon;
-use D3Creative\BotsVsPeople\Classification\Category;
-use D3Creative\BotsVsPeople\Classification\Classifier;
-use D3Creative\BotsVsPeople\Ingest\Buffer;
-use D3Creative\BotsVsPeople\Ingest\Hit;
-use D3Creative\BotsVsPeople\Support\Storage;
-use D3Creative\BotsVsPeople\Support\State;
+use D3Creative\Headcount\Classification\Category;
+use D3Creative\Headcount\Classification\Classifier;
+use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Ingest\Hit;
+use D3Creative\Headcount\Support\Storage;
+use D3Creative\Headcount\Support\State;
 
 /**
  * Turns requests into daily totals.
@@ -85,9 +85,9 @@ final class Aggregator
      */
     public function apply(array $day, array $hits): array
     {
-        $pathLimit = max(10, (int) config('bots-vs-people.limits.paths_per_category', 300));
-        $botPathLimit = max(5, (int) config('bots-vs-people.limits.paths_per_bot', 50));
-        $visitorLimit = max(100, (int) config('bots-vs-people.limits.visitors_per_day', 50000));
+        $pathLimit = max(10, (int) config('headcount.limits.paths_per_category', 300));
+        $botPathLimit = max(5, (int) config('headcount.limits.paths_per_bot', 50));
+        $visitorLimit = max(100, (int) config('headcount.limits.visitors_per_day', 50000));
 
         $vmap = $day['vmap'] ?? [];
         $day['vis'] = ($day['vis'] ?? []) + ['people' => 0, 'suspect' => 0];

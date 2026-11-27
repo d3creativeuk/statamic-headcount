@@ -1,13 +1,13 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Console\Commands;
+namespace D3Creative\Headcount\Console\Commands;
 
-use D3Creative\BotsVsPeople\Storage\Aggregator;
+use D3Creative\Headcount\Storage\Aggregator;
 use Illuminate\Console\Command;
 
 class AggregateCommand extends Command
 {
-    protected $signature = 'bots-vs-people:aggregate';
+    protected $signature = 'headcount:aggregate';
 
     protected $description = 'Count the requests the middleware has recorded since the last run';
 

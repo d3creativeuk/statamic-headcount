@@ -1,11 +1,11 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Tests\Unit;
+namespace D3Creative\Headcount\Tests\Unit;
 
-use D3Creative\BotsVsPeople\Ingest\LogImporter;
-use D3Creative\BotsVsPeople\Reports\Report;
-use D3Creative\BotsVsPeople\Tests\TestCase;
-use D3Creative\BotsVsPeople\Verification\IpRanges;
+use D3Creative\Headcount\Ingest\LogImporter;
+use D3Creative\Headcount\Reports\Report;
+use D3Creative\Headcount\Tests\TestCase;
+use D3Creative\Headcount\Verification\IpRanges;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 
@@ -13,7 +13,7 @@ class VerificationTest extends TestCase
 {
     private function fakeLists(): void
     {
-        config(['bots-vs-people.verify.sources' => [
+        config(['headcount.verify.sources' => [
             'google' => ['https://ranges.test/googlebot.json'],
             'openai-gptbot' => ['https://ranges.test/gptbot.json'],
         ]]);
@@ -54,11 +54,11 @@ class VerificationTest extends TestCase
     {
         $this->fakeLists();
         IpRanges::refresh();
-        config(['bots-vs-people.verify.enabled' => false]);
+        config(['headcount.verify.enabled' => false]);
 
         $this->assertNull(IpRanges::check('192.0.2.44', 'google'));
 
-        $this->artisan('bots-vs-people:ranges')->assertSuccessful();
+        $this->artisan('headcount:ranges')->assertSuccessful();
         Http::assertSentCount(2);
     }
 

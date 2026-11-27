@@ -1,5 +1,5 @@
 {{--
-    Bots vs People: the utility page (Tools > Utilities > Bots vs People).
+    Headcount: the utility page (Tools > Utilities > Headcount).
 
     v-pre: Statamic compiles utility HTML as a Vue template, so Vue would run
     any {{ }} inside printed text. Paths and user agents come from visitors,
@@ -24,19 +24,21 @@
     $td = 'padding:8px 10px; border-bottom:1px solid #f1f5f9; font-size:13px; vertical-align:top;';
     $num = $td . ' text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;';
     $colours = ['people' => '#15803d', 'suspect' => '#b45309', 'bots' => '#475569'];
-    $url = fn ($days) => cp_route('utilities.bots-vs-people') . '?days=' . $days;
+    $url = fn ($days) => cp_route('utilities.headcount') . '?days=' . $days;
 @endphp
 
 @extends('statamic::layout')
 
-@section('title', 'Bots vs People')
+@section('title', 'Headcount')
 
 @section('content')
 <div v-pre style="display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
 
     <header style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:32px 0 0;">
         <div>
-            <h1 style="font-size:25px; line-height:1.25; font-weight:500; color:inherit; margin:0;">Bots vs People</h1>
+            <h1 style="font-size:25px; line-height:1.25; font-weight:500; color:inherit; margin:0;">
+                Headcount <span style="font-weight:400; opacity:.7;">Bots vs Humans</span>
+            </h1>
             <p style="{{ $outside }} margin:4px 0 0;">
                 {{ $r['start'] === $r['end'] ? 'Today' : \Carbon\Carbon::parse($r['start'])->format('j M') . ' to ' . \Carbon\Carbon::parse($r['end'])->format('j M Y') }}
                 · {{ $status['source'] === 'log' ? 'from your web server\'s access log' : 'recorded as pages are served' }}
@@ -73,14 +75,14 @@
     @endforeach
 
     @if (! $r['has_data'])
-        <section style="{{ $card }}" aria-labelledby="bvp-empty">
-            <h2 id="bvp-empty" style="{{ $h2 }}">Nothing recorded yet</h2>
+        <section style="{{ $card }}" aria-labelledby="hc-empty">
+            <h2 id="hc-empty" style="{{ $h2 }}">Nothing recorded yet</h2>
             @if ($status['source'] === 'log')
                 <p style="{{ $muted }} margin:8px 0 0;">
-                    Bots vs People reads your access log every ten minutes. To read it now, run
-                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan bots-vs-people:import</code>.
+                    Headcount reads your access log every ten minutes. To read it now, run
+                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:import</code>.
                     To include older logs, pass them to the same command, e.g.
-                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan bots-vs-people:import /var/log/nginx/access.log.2.gz</code>.
+                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:import /var/log/nginx/access.log.2.gz</code>.
                 </p>
             @else
                 <p style="{{ $muted }} margin:8px 0 0;">
@@ -94,8 +96,8 @@
     @else
 
         {{-- Headline split --}}
-        <section style="{{ $card }}" aria-labelledby="bvp-split">
-            <h2 id="bvp-split" style="{{ $h2 }}">Who requested your pages</h2>
+        <section style="{{ $card }}" aria-labelledby="hc-split">
+            <h2 id="hc-split" style="{{ $h2 }}">Who requested your pages</h2>
             <p style="{{ $muted }} margin:0 0 16px;">
                 {{ $n($t['pages']) }} page requests
                 ({{ $n($t['requests']) }} including CSS, JavaScript and images).
@@ -103,7 +105,7 @@
 
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-bottom:16px;">
                 @foreach ([
-                    ['key' => 'people', 'label' => 'People', 'share' => $t['people_share'], 'count' => $t['people'], 'note' => $n($r['visitors']['people']) . ' daily visitors, added up'],
+                    ['key' => 'people', 'label' => 'Humans', 'share' => $t['people_share'], 'count' => $t['people'], 'note' => $n($r['visitors']['people']) . ' daily visitors, added up'],
                     ['key' => 'suspect', 'label' => 'Suspected bots', 'share' => $t['suspect_share'], 'count' => $t['suspect'], 'note' => 'Looked like a browser, didn\'t act like one'],
                     ['key' => 'bots', 'label' => 'Bots', 'share' => $t['bots_share'], 'count' => $t['bots'], 'note' => count($r['bots']) . ' named bots and tools'],
                 ] as $stat)
@@ -125,10 +127,10 @@
         </section>
 
         {{-- Daily chart --}}
-        <section style="{{ $card }}" aria-labelledby="bvp-daily">
-            <h2 id="bvp-daily" style="{{ $h2 }}">Page requests per day</h2>
+        <section style="{{ $card }}" aria-labelledby="hc-daily">
+            <h2 id="hc-daily" style="{{ $h2 }}">Page requests per day</h2>
             <p style="{{ $muted }} margin:0 0 12px;">
-                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['people'] }}; border-radius:2px;"></span> People
+                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['people'] }}; border-radius:2px;"></span> Humans
                 <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['suspect'] }}; border-radius:2px; margin-left:10px;"></span> Suspected bots
                 <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['bots'] }}; border-radius:2px; margin-left:10px;"></span> Bots
             </p>
@@ -159,7 +161,7 @@
                         <thead>
                             <tr>
                                 <th scope="col" style="{{ $th }}">Day</th>
-                                <th scope="col" style="{{ $th }} text-align:right;">People</th>
+                                <th scope="col" style="{{ $th }} text-align:right;">Humans</th>
                                 <th scope="col" style="{{ $th }} text-align:right;">Suspected bots</th>
                                 <th scope="col" style="{{ $th }} text-align:right;">Bots</th>
                             </tr>
@@ -180,8 +182,8 @@
         </section>
 
         {{-- Breakdown by type --}}
-        <section style="{{ $card }}" aria-labelledby="bvp-types">
-            <h2 id="bvp-types" style="{{ $h2 }}">By type of traffic</h2>
+        <section style="{{ $card }}" aria-labelledby="hc-types">
+            <h2 id="hc-types" style="{{ $h2 }}">By type of traffic</h2>
             <p style="{{ $muted }} margin:0 0 12px;">Share is of page requests. All requests also counts CSS, JavaScript and images.</p>
 
             <div style="overflow-x:auto;">
@@ -226,8 +228,8 @@
         </section>
 
         {{-- Bots --}}
-        <section style="{{ $card }}" aria-labelledby="bvp-bots">
-            <h2 id="bvp-bots" style="{{ $h2 }}">Bots by name</h2>
+        <section style="{{ $card }}" aria-labelledby="hc-bots">
+            <h2 id="hc-bots" style="{{ $h2 }}">Bots by name</h2>
             <p style="{{ $muted }} margin:0 0 12px;">
                 @if ($status['verify'])
                     Verified means the requests came from the IP ranges the bot's operator publishes. A request claiming to be one of those bots from anywhere else is listed as fake.
@@ -297,8 +299,8 @@
         {{-- What AI crawlers and people read --}}
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
             @foreach ([
-                ['id' => 'bvp-ai', 'title' => 'What AI crawlers read', 'intro' => 'The pages AI crawlers and assistants requested most. These are the pages most likely to shape what AI tools say about you.', 'paths' => $r['ai_paths'], 'empty' => 'No AI crawlers in this period.'],
-                ['id' => 'bvp-people', 'title' => 'What people read', 'intro' => 'The pages real visitors requested most.', 'paths' => $r['people_paths'], 'empty' => 'No people recorded in this period.'],
+                ['id' => 'hc-ai', 'title' => 'What AI crawlers read', 'intro' => 'The pages AI crawlers and assistants requested most. These are the pages most likely to shape what AI tools say about you.', 'paths' => $r['ai_paths'], 'empty' => 'No AI crawlers in this period.'],
+                ['id' => 'hc-people', 'title' => 'What humans read', 'intro' => 'The pages real visitors requested most.', 'paths' => $r['people_paths'], 'empty' => 'No humans recorded in this period.'],
             ] as $list)
                 <section style="{{ $card }}" aria-labelledby="{{ $list['id'] }}">
                     <h2 id="{{ $list['id'] }}" style="{{ $h2 }}">{{ $list['title'] }}</h2>
@@ -317,7 +319,7 @@
                         </ol>
                     @endif
 
-                    @if ($list['id'] === 'bvp-ai' && $r['ai_bots'] !== [])
+                    @if ($list['id'] === 'hc-ai' && $r['ai_bots'] !== [])
                         <p style="{{ $muted }} margin:12px 0 0;">
                             From {{ implode(', ', array_map(fn ($bot) => $bot['name'] . ' (' . $n($bot['p']) . ')', array_slice($r['ai_bots'], 0, 6))) }}.
                         </p>
@@ -327,7 +329,7 @@
         </div>
 
         @if ($r['visitor_cap'])
-            <p style="{{ $outside }}">Some days reached the visitor limit (bots-vs-people.limits.visitors_per_day), so their visitor counts are a minimum.</p>
+            <p style="{{ $outside }}">Some days reached the visitor limit (headcount.limits.visitors_per_day), so their visitor counts are a minimum.</p>
         @endif
     @endif
 
@@ -351,7 +353,7 @@
                 Last counted {{ \Carbon\Carbon::createFromTimestamp(max((int) $status['last_aggregate'], (int) $status['last_import']))->diffForHumans() }}.
             @endif
             @if ($branded)
-                Bots vs People by <a href="https://d3creative.uk/?utm_source=bots-vs-people&amp;utm_medium=cp&amp;utm_campaign=utility" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">D3 Creative</a>.
+                Headcount by <a href="https://d3creative.uk/?utm_source=headcount&amp;utm_medium=cp&amp;utm_campaign=utility" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">D3 Creative</a>.
             @endif
         </p>
     </footer>

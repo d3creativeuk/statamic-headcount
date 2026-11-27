@@ -1,11 +1,11 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Storage;
+namespace D3Creative\Headcount\Storage;
 
-use D3Creative\BotsVsPeople\Support\Storage;
+use D3Creative\Headcount\Support\Storage;
 
 /**
- * One JSON file of totals per day (storage/app/bots-vs-people/days).
+ * One JSON file of totals per day (storage/app/headcount/days).
  *
  *   c     per category: r = all requests, p = page requests (not assets)
  *   b     per bot name: c = category, r, p, ok = verified, un = not verifiable

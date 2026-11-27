@@ -12,7 +12,7 @@ return [
     |
     */
 
-    'enabled' => env('BOTS_VS_PEOPLE_ENABLED', true),
+    'enabled' => env('HEADCOUNT_ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -30,15 +30,15 @@ return [
     |
     */
 
-    'source' => env('BOTS_VS_PEOPLE_SOURCE', 'middleware'),
+    'source' => env('HEADCOUNT_SOURCE', 'middleware'),
 
     'log' => [
         // Comma-separated in the env, e.g.
-        // BOTS_VS_PEOPLE_LOG_PATHS=/var/log/nginx/example.com/access.log
-        'paths' => array_values(array_filter(array_map('trim', explode(',', (string) env('BOTS_VS_PEOPLE_LOG_PATHS', ''))))),
+        // HEADCOUNT_LOG_PATHS=/var/log/nginx/example.com/access.log
+        'paths' => array_values(array_filter(array_map('trim', explode(',', (string) env('HEADCOUNT_LOG_PATHS', ''))))),
 
         // How often the scheduler reads new lines from the log.
-        'schedule' => env('BOTS_VS_PEOPLE_LOG_SCHEDULE', '*/10 * * * *'),
+        'schedule' => env('HEADCOUNT_LOG_SCHEDULE', '*/10 * * * *'),
     ],
 
     /*
@@ -50,7 +50,7 @@ return [
     |
     */
 
-    'retention_days' => (int) env('BOTS_VS_PEOPLE_RETENTION_DAYS', 90),
+    'retention_days' => (int) env('HEADCOUNT_RETENTION_DAYS', 90),
 
     /*
     |--------------------------------------------------------------------------
@@ -70,7 +70,7 @@ return [
             '/up',
         ],
         'user_agents' => [],
-        'ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('BOTS_VS_PEOPLE_EXCLUDE_IPS', ''))))),
+        'ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('HEADCOUNT_EXCLUDE_IPS', ''))))),
     ],
 
     /*
@@ -113,7 +113,7 @@ return [
     */
 
     'verify' => [
-        'enabled' => env('BOTS_VS_PEOPLE_VERIFY', true),
+        'enabled' => env('HEADCOUNT_VERIFY', true),
 
         'refresh_days' => 7,
 
@@ -162,7 +162,7 @@ return [
 
     'branding' => [
         // Shows "by D3 Creative" in the utility's footer.
-        'enabled' => env('BOTS_VS_PEOPLE_BRANDING', true),
+        'enabled' => env('HEADCOUNT_BRANDING', true),
     ],
 
 ];

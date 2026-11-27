@@ -1,12 +1,12 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Ingest;
+namespace D3Creative\Headcount\Ingest;
 
-use D3Creative\BotsVsPeople\Support\Visitor;
+use D3Creative\Headcount\Support\Visitor;
 
 /**
  * Requests to leave out: the Control Panel, and anything configured under
- * bots-vs-people.exclude.
+ * headcount.exclude.
  */
 final class Exclusions
 {
@@ -18,19 +18,19 @@ final class Exclusions
             return true;
         }
 
-        foreach ((array) config('bots-vs-people.exclude.paths', []) as $pattern) {
+        foreach ((array) config('headcount.exclude.paths', []) as $pattern) {
             if (is_string($pattern) && $pattern !== '' && Paths::matches($path, $pattern)) {
                 return true;
             }
         }
 
-        foreach ((array) config('bots-vs-people.exclude.user_agents', []) as $needle) {
+        foreach ((array) config('headcount.exclude.user_agents', []) as $needle) {
             if (is_string($needle) && $needle !== '' && stripos($userAgent, $needle) !== false) {
                 return true;
             }
         }
 
-        $ips = array_values(array_filter((array) config('bots-vs-people.exclude.ips', []), 'is_string'));
+        $ips = array_values(array_filter((array) config('headcount.exclude.ips', []), 'is_string'));
 
         return $ips !== [] && Visitor::ipIn($ip, $ips);
     }

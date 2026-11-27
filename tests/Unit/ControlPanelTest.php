@@ -1,13 +1,13 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Tests\Unit;
+namespace D3Creative\Headcount\Tests\Unit;
 
-use D3Creative\BotsVsPeople\Ingest\Buffer;
-use D3Creative\BotsVsPeople\Ingest\LogImporter;
-use D3Creative\BotsVsPeople\ServiceProvider;
-use D3Creative\BotsVsPeople\Storage\DayStore;
-use D3Creative\BotsVsPeople\Tests\TestCase;
-use D3Creative\BotsVsPeople\Widgets\BotsVsPeopleWidget;
+use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Ingest\LogImporter;
+use D3Creative\Headcount\ServiceProvider;
+use D3Creative\Headcount\Storage\DayStore;
+use D3Creative\Headcount\Tests\TestCase;
+use D3Creative\Headcount\Widgets\HeadcountWidget;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Statamic\Facades\User;
@@ -30,9 +30,9 @@ class ControlPanelTest extends TestCase
 
     private function utility(array $query = []): string
     {
-        $data = app()->getProvider(ServiceProvider::class)->utilityData(Request::create('/cp/utilities/bots-vs-people', 'GET', $query));
+        $data = app()->getProvider(ServiceProvider::class)->utilityData(Request::create('/cp/utilities/headcount', 'GET', $query));
 
-        return (string) view('bots-vs-people::utilities.bots-vs-people', $data);
+        return (string) view('headcount::utilities.headcount', $data);
     }
 
     private function importSample(): void
@@ -52,10 +52,10 @@ class ControlPanelTest extends TestCase
 
     public function test_the_utility_is_registered(): void
     {
-        $utility = Utility::find('bots-vs-people');
+        $utility = Utility::find('headcount');
 
         $this->assertNotNull($utility);
-        $this->assertSame('Bots vs People', $utility->title());
+        $this->assertSame('Headcount', $utility->title());
     }
 
     public function test_the_utility_explains_what_to_do_when_nothing_is_recorded(): void
@@ -116,7 +116,7 @@ class ControlPanelTest extends TestCase
     {
         $this->actingAs(User::make()->email('editor@example.test'));
 
-        $this->assertSame('', (new BotsVsPeopleWidget)->html());
+        $this->assertSame('', (new HeadcountWidget)->html());
     }
 
     public function test_the_widget_renders_for_a_super(): void
@@ -124,7 +124,7 @@ class ControlPanelTest extends TestCase
         $this->importSample();
         $this->actingAs(User::make()->email('super@example.test')->makeSuper());
 
-        $html = (new BotsVsPeopleWidget)->html();
+        $html = (new HeadcountWidget)->html();
 
         $this->assertStringContainsString('<div v-pre', $html);
         $this->assertStringContainsString('Top AI crawler: GPTBot', $html);
@@ -140,30 +140,30 @@ class ControlPanelTest extends TestCase
         };
 
         $middleware = $commands();
-        $this->assertContains('bots-vs-people:aggregate', $middleware);
-        $this->assertNotContains('bots-vs-people:import', $middleware);
-        $this->assertContains('bots-vs-people:prune', $middleware);
-        $this->assertContains('bots-vs-people:ranges', $middleware);
+        $this->assertContains('headcount:aggregate', $middleware);
+        $this->assertNotContains('headcount:import', $middleware);
+        $this->assertContains('headcount:prune', $middleware);
+        $this->assertContains('headcount:ranges', $middleware);
 
-        config(['bots-vs-people.source' => 'log', 'bots-vs-people.verify.enabled' => false]);
+        config(['headcount.source' => 'log', 'headcount.verify.enabled' => false]);
         $log = $commands();
-        $this->assertContains('bots-vs-people:import', $log);
-        $this->assertNotContains('bots-vs-people:aggregate', $log);
-        $this->assertNotContains('bots-vs-people:ranges', $log);
+        $this->assertContains('headcount:import', $log);
+        $this->assertNotContains('headcount:aggregate', $log);
+        $this->assertNotContains('headcount:ranges', $log);
 
-        config(['bots-vs-people.enabled' => false]);
+        config(['headcount.enabled' => false]);
         $this->assertSame([], $commands());
     }
 
     public function test_prune_deletes_old_days_and_drops_finished_visitor_lists(): void
     {
-        config(['bots-vs-people.retention_days' => 30]);
+        config(['headcount.retention_days' => 30]);
 
         foreach (['2026-09-01', '2026-11-01', '2026-11-20', '2026-11-21'] as $date) {
             DayStore::update($date, fn ($day) => ['vmap' => ['abc' => 1]] + $day);
         }
 
-        $this->artisan('bots-vs-people:prune')->assertSuccessful();
+        $this->artisan('headcount:prune')->assertSuccessful();
 
         $this->assertSame(['2026-11-01', '2026-11-20', '2026-11-21'], DayStore::dates());
         $this->assertArrayNotHasKey('vmap', DayStore::read('2026-11-01'));
@@ -175,15 +175,15 @@ class ControlPanelTest extends TestCase
     {
         $this->importSample();
 
-        $this->artisan('bots-vs-people:report', ['--days' => 7])
-            ->expectsOutputToContain('People 33.3%')
+        $this->artisan('headcount:report', ['--days' => 7])
+            ->expectsOutputToContain('Humans 33.3%')
             ->assertSuccessful();
     }
 
     public function test_import_without_logs_explains_the_setting(): void
     {
-        $this->artisan('bots-vs-people:import')
-            ->expectsOutputToContain('BOTS_VS_PEOPLE_LOG_PATHS')
+        $this->artisan('headcount:import')
+            ->expectsOutputToContain('HEADCOUNT_LOG_PATHS')
             ->assertFailed();
     }
 }

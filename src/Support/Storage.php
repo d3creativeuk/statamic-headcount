@@ -1,13 +1,13 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Support;
+namespace D3Creative\Headcount\Support;
 
 use Illuminate\Support\Facades\Log;
 
 /**
  * Where the addon keeps its files, and safe JSON reads and writes.
  *
- * Everything lives under storage/app/bots-vs-people:
+ * Everything lives under storage/app/headcount:
  *   buffer.jsonl   requests recorded by the middleware, waiting to be counted
  *   days/*.json    one file of totals per day
  *   state.json     log read positions, last run times, errors to show
@@ -17,7 +17,7 @@ final class Storage
 {
     public static function base(string $path = ''): string
     {
-        $base = storage_path('app/bots-vs-people');
+        $base = storage_path('app/headcount');
 
         return $path === '' ? $base : $base . '/' . ltrim($path, '/');
     }
@@ -62,7 +62,7 @@ final class Storage
                 throw new \RuntimeException("Could not move corrupt {$file} aside");
             }
 
-            Log::warning("Bots vs People found {$file} unreadable as JSON and moved it to {$aside}.");
+            Log::warning("Headcount found {$file} unreadable as JSON and moved it to {$aside}.");
         }
 
         return $decoded ?? [];

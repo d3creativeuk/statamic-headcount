@@ -1,13 +1,13 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Console\Commands;
+namespace D3Creative\Headcount\Console\Commands;
 
-use D3Creative\BotsVsPeople\Reports\Report;
+use D3Creative\Headcount\Reports\Report;
 use Illuminate\Console\Command;
 
 class ReportCommand extends Command
 {
-    protected $signature = 'bots-vs-people:report {--days=7 : How many days, ending today}';
+    protected $signature = 'headcount:report {--days=7 : How many days, ending today}';
 
     protected $description = 'Show how much of the site\'s traffic was people and how much was bots';
 
@@ -25,7 +25,7 @@ class ReportCommand extends Command
         $this->newLine();
         $period = $report['days'] === 1 ? "Today ({$report['end']})" : "Last {$report['days']} days ({$report['start']} to {$report['end']})";
         $this->line("  <options=bold>{$period}</>, " . number_format($t['pages']) . ' page requests');
-        $this->line("  People {$t['people_share']}%  ·  Suspected bots {$t['suspect_share']}%  ·  Bots {$t['bots_share']}%");
+        $this->line("  Humans {$t['people_share']}%  ·  Suspected bots {$t['suspect_share']}%  ·  Bots {$t['bots_share']}%");
         $this->newLine();
 
         $this->table(

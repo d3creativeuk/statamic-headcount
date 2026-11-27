@@ -1,6 +1,6 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Ingest;
+namespace D3Creative\Headcount\Ingest;
 
 /**
  * Path helpers shared by both sources.

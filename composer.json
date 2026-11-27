@@ -1,18 +1,18 @@
 {
-    "name": "d3creative/statamic-bots-vs-people",
-    "description": "Bots vs People by D3 Creative - shows how much of a Statamic site's traffic is real people and how much is bots, which bots they are, and what the AI crawlers read.",
+    "name": "d3creative/statamic-headcount",
+    "description": "Headcount by D3 Creative - Bots vs Humans for Statamic. Shows how much of a site's traffic is real people and how much is bots, which bots they are, and what the AI crawlers read.",
     "type": "statamic-addon",
     "license": "MIT",
     "keywords": ["statamic", "bots", "crawlers", "ai crawlers", "analytics", "traffic"],
     "authors": [
         {
             "name": "D3 Creative",
-            "homepage": "https://d3creative.uk/?utm_source=bots-vs-people&utm_medium=packagist&utm_campaign=author"
+            "homepage": "https://d3creative.uk/?utm_source=headcount&utm_medium=packagist&utm_campaign=author"
         }
     ],
     "support": {
-        "issues": "https://github.com/d3creativeuk/statamic-bots-vs-people/issues",
-        "source": "https://github.com/d3creativeuk/statamic-bots-vs-people"
+        "issues": "https://github.com/d3creativeuk/statamic-headcount/issues",
+        "source": "https://github.com/d3creativeuk/statamic-headcount"
     },
     "require": {
         "php": "^8.3",
@@ -24,25 +24,25 @@
     },
     "autoload": {
         "psr-4": {
-            "D3Creative\\BotsVsPeople\\": "src/"
+            "D3Creative\\Headcount\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "D3Creative\\BotsVsPeople\\Tests\\": "tests/"
+            "D3Creative\\Headcount\\Tests\\": "tests/"
         }
     },
     "extra": {
         "statamic": {
-            "name": "Bots vs People",
-            "description": "See how much of your traffic is real people and how much is bots, which bots they are, and which pages the AI crawlers read.",
+            "name": "Headcount",
+            "description": "Bots vs Humans for Statamic. See how much of your traffic is real people and how much is bots, which bots they are, and which pages the AI crawlers read.",
             "developer": "D3 Creative",
-            "developer_url": "https://d3creative.uk/?utm_source=bots-vs-people&utm_medium=statamic-marketplace&utm_campaign=developer",
+            "developer_url": "https://d3creative.uk/?utm_source=headcount&utm_medium=statamic-marketplace&utm_campaign=developer",
             "tags": ["analytics", "seo", "maintenance"]
         },
         "laravel": {
             "providers": [
-                "D3Creative\\BotsVsPeople\\ServiceProvider"
+                "D3Creative\\Headcount\\ServiceProvider"
             ]
         }
     },

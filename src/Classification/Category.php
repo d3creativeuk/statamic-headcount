@@ -1,6 +1,6 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Classification;
+namespace D3Creative\Headcount\Classification;
 
 /**
  * The kinds of traffic the addon reports on. Everything that isn't PEOPLE is
@@ -26,7 +26,7 @@ final class Category
      * Display order, labels and one-line explanations.
      */
     public const ALL = [
-        self::PEOPLE => ['label' => 'People', 'help' => 'Real browsers that behaved like one.'],
+        self::PEOPLE => ['label' => 'Humans', 'help' => 'Real browsers that behaved like one.'],
         self::SUSPECT => ['label' => 'Suspected bots', 'help' => 'Looked like a browser but showed none of the signs a real one does.'],
         self::SEARCH => ['label' => 'Search engines', 'help' => 'Googlebot, Bingbot, Applebot and other search crawlers.'],
         self::AI => ['label' => 'AI crawlers', 'help' => 'AI training crawlers and assistants fetching pages for an answer.'],

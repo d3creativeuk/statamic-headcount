@@ -1,9 +1,9 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Verification;
+namespace D3Creative\Headcount\Verification;
 
-use D3Creative\BotsVsPeople\Support\Storage;
-use D3Creative\BotsVsPeople\Support\Visitor;
+use D3Creative\Headcount\Support\Storage;
+use D3Creative\Headcount\Support\Visitor;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -29,7 +29,7 @@ final class IpRanges
 
     public static function enabled(): bool
     {
-        return filter_var(config('bots-vs-people.verify.enabled', true), FILTER_VALIDATE_BOOLEAN);
+        return filter_var(config('headcount.verify.enabled', true), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -54,7 +54,7 @@ final class IpRanges
     public static function isStale(): bool
     {
         $fetched = (int) (self::data()['fetched_at'] ?? 0);
-        $days = max(1, (int) config('bots-vs-people.verify.refresh_days', 7));
+        $days = max(1, (int) config('headcount.verify.refresh_days', 7));
 
         return $fetched < time() - $days * 86400;
     }
@@ -72,7 +72,7 @@ final class IpRanges
         $updated = [];
         $failed = [];
 
-        foreach ((array) config('bots-vs-people.verify.sources', []) as $key => $urls) {
+        foreach ((array) config('headcount.verify.sources', []) as $key => $urls) {
             $prefixes = [];
             $error = null;
 
@@ -106,7 +106,7 @@ final class IpRanges
         }
 
         // Drop sets whose source was removed from the config.
-        $sets = array_intersect_key($sets, (array) config('bots-vs-people.verify.sources', []));
+        $sets = array_intersect_key($sets, (array) config('headcount.verify.sources', []));
 
         Storage::writeJson(self::file(), [
             'fetched_at' => time(),

@@ -1,6 +1,6 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Support;
+namespace D3Creative\Headcount\Support;
 
 use Symfony\Component\HttpFoundation\IpUtils;
 
@@ -16,7 +16,7 @@ final class Visitor
 {
     public static function hash(string $ip, string $userAgent, string $date): string
     {
-        $key = (string) config('app.key') . '|bots-vs-people|' . $date;
+        $key = (string) config('app.key') . '|headcount|' . $date;
 
         return substr(hash_hmac('sha256', $ip . '|' . $userAgent, $key), 0, 16);
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Classification;
+namespace D3Creative\Headcount\Classification;
 
 /**
  * The known-bot list from resources/data/bots.php, matched in order.

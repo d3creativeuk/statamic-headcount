@@ -1,8 +1,8 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Classification;
+namespace D3Creative\Headcount\Classification;
 
-use D3Creative\BotsVsPeople\Ingest\Hit;
+use D3Creative\Headcount\Ingest\Hit;
 
 /**
  * Decides what a request was. In order:
@@ -32,7 +32,7 @@ final class Classifier
 
     public static function fromConfig(): self
     {
-        return new self((array) config('bots-vs-people.probes', []));
+        return new self((array) config('headcount.probes', []));
     }
 
     /**

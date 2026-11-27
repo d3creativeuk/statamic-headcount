@@ -1,10 +1,10 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Support;
+namespace D3Creative\Headcount\Support;
 
 /**
  * Who can see the reports: supers, and roles given the utility's permission
- * ("Bots vs People" under Utilities in a role's permissions).
+ * ("Headcount" under Utilities in a role's permissions).
  *
  * Goes through Statamic's User::current() rather than auth()->user(): with
  * database users the guard returns the host's Eloquent model, which has no
@@ -12,7 +12,7 @@ namespace D3Creative\BotsVsPeople\Support;
  */
 final class Permission
 {
-    public const VIEW = 'access bots-vs-people utility';
+    public const VIEW = 'access headcount utility';
 
     public static function canView(): bool
     {

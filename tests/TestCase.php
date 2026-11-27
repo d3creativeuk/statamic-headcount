@@ -1,12 +1,12 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Tests;
+namespace D3Creative\Headcount\Tests;
 
-use D3Creative\BotsVsPeople\Classification\Classifier;
-use D3Creative\BotsVsPeople\Ingest\Hit;
-use D3Creative\BotsVsPeople\ServiceProvider;
-use D3Creative\BotsVsPeople\Support\Visitor;
-use D3Creative\BotsVsPeople\Verification\IpRanges;
+use D3Creative\Headcount\Classification\Classifier;
+use D3Creative\Headcount\Ingest\Hit;
+use D3Creative\Headcount\ServiceProvider;
+use D3Creative\Headcount\Support\Visitor;
+use D3Creative\Headcount\Verification\IpRanges;
 use Illuminate\Support\Facades\File;
 use Statamic\Testing\AddonTestCase;
 
@@ -29,14 +29,14 @@ abstract class TestCase extends AddonTestCase
         parent::getEnvironmentSetUp($app);
 
         // Each test gets its own storage folder, deleted afterwards.
-        $this->storage = sys_get_temp_dir() . '/bots-vs-people-tests-' . bin2hex(random_bytes(4));
+        $this->storage = sys_get_temp_dir() . '/headcount-tests-' . bin2hex(random_bytes(4));
         foreach (['app', 'framework/cache/data', 'framework/views', 'framework/sessions', 'logs'] as $directory) {
             File::ensureDirectoryExists($this->storage . '/' . $directory);
         }
         $app->useStoragePath($this->storage);
 
         $app['config']->set('app.timezone', 'UTC');
-        $app['config']->set('bots-vs-people.verify.enabled', true);
+        $app['config']->set('headcount.verify.enabled', true);
     }
 
     protected function tearDown(): void

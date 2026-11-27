@@ -1,12 +1,12 @@
-# Bots vs People by D3 Creative
+# Headcount by D3 Creative
 
-**See how much of your Statamic site's traffic is real people and how much is bots, which bots they are, and which pages the AI crawlers read.**
+**Bots vs Humans for Statamic.** See how much of your site's traffic is real people and how much is bots, which bots they are, and which pages the AI crawlers read.
 
 Analytics tools like Google Analytics, Plausible and Fathom count visitors whose browser runs their JavaScript, and they filter out the bots they recognise. That makes them good at counting people. It also means they can't tell you how much of your traffic isn't people at all: search engines, AI crawlers, SEO tools, uptime monitors, link previews, scripts and vulnerability scanners.
 
-Bots vs People counts every request on the server and sorts it:
+Headcount counts every request on the server and sorts it:
 
-- **People and bots, side by side.** The share of page requests from real people, suspected bots and named bots, per day and in total.
+- **Humans and bots, side by side.** The share of page requests from humans, suspected bots and named bots, per day and in total.
 - **Every bot by name.** Googlebot, GPTBot, ClaudeBot, PerplexityBot, Meta's AI crawler, AhrefsBot, UptimeRobot and more than 100 others, grouped by type.
 - **What the AI crawlers read.** The pages AI crawlers and assistants request most, which are the pages most likely to shape what AI tools say about you.
 - **Fake bots caught.** Google, Bing, Apple, OpenAI and Perplexity publish the IP ranges their bots use. A "Googlebot" from anywhere else is counted as a fake.
@@ -22,17 +22,17 @@ Everything stays on your server. No IP addresses or cookies are stored. See [Pri
 ## Installation
 
 ```bash
-composer require d3creative/statamic-bots-vs-people
+composer require d3creative/statamic-headcount
 ```
 
-That's all for the default setup. Requests are recorded from the next page load, counted every five minutes by the scheduler, and shown under **Tools → Utilities → Bots vs People** in the Control Panel.
+That's all for the default setup. Requests are recorded from the next page load, counted every five minutes by the scheduler, and shown under **Tools → Utilities → Headcount** in the Control Panel.
 
-Super admins see the utility straight away. To give a role access, tick **Bots vs People** under Utilities in the role's permissions.
+Super admins see the utility straight away. To give a role access, tick **Headcount** under Utilities in the role's permissions.
 
 To change any setting, publish the config file:
 
 ```bash
-php artisan vendor:publish --tag=bots-vs-people-config
+php artisan vendor:publish --tag=headcount-config
 ```
 
 ### Dashboard widget
@@ -41,7 +41,7 @@ Add the widget to `config/statamic/cp.php`:
 
 ```php
 'widgets' => [
-    ['type' => 'bots_vs_people', 'width' => 50],
+    ['type' => 'headcount', 'width' => 50],
 ],
 ```
 
@@ -63,7 +63,7 @@ There are two sources. The default works everywhere. The access log is more comp
 
 ### Middleware
 
-Bots vs People adds a middleware to Laravel's `web` group. It records each request after the response has been sent, so pages don't wait for it, and appends one line to a buffer file. The scheduler counts the buffer every five minutes, and opening the utility counts what's waiting (up to 2MB, the rest is left to the scheduler) so the report is current. If the scheduler stops, recording pauses at 20MB rather than filling the disk, and the utility tells you.
+Headcount adds a middleware to Laravel's `web` group. It records each request after the response has been sent, so pages don't wait for it, and appends one line to a buffer file. The scheduler counts the buffer every five minutes, and opening the utility counts what's waiting (up to 2MB, the rest is left to the scheduler) so the report is current. If the scheduler stops, recording pauses at 20MB rather than filling the disk, and the utility tells you.
 
 If your site uses Statamic's **full** static caching, your web server answers most pages without running PHP, so the middleware can't see them. The utility warns you about this. Use the access log instead.
 
@@ -72,8 +72,8 @@ If your site uses Statamic's **full** static caching, your web server answers mo
 Set the source and the path to your site's access log in `.env`:
 
 ```env
-BOTS_VS_PEOPLE_SOURCE=log
-BOTS_VS_PEOPLE_LOG_PATHS=/var/log/nginx/example.com/access.log
+HEADCOUNT_SOURCE=log
+HEADCOUNT_LOG_PATHS=/var/log/nginx/example.com/access.log
 ```
 
 Separate several logs with commas. The log must use the standard `combined` format, which NGINX and Apache both write by default (NGINX's `main` format works too).
@@ -113,14 +113,14 @@ sudo chmod 750 /var/log/nginx/example.com
 
 Reload NGINX (`sudo nginx -t && sudo systemctl reload nginx`). If PHP can't read the log, the utility tells you so.
 
-If you'd rather not change permissions at all, a root cron job can copy the log somewhere PHP can read once a day, and you can import each copy with the `bots-vs-people:import` command below.
+If you'd rather not change permissions at all, a root cron job can copy the log somewhere PHP can read once a day, and you can import each copy with the `headcount:import` command below.
 
 #### Importing older logs
 
 To include logs from before you installed the addon, pass them to the import command. `.gz` files are read directly. Each file is remembered, so importing it twice doesn't double the figures.
 
 ```bash
-php artisan bots-vs-people:import /var/log/nginx/example.com/access.log.2.gz /var/log/nginx/example.com/access.log.3.gz
+php artisan headcount:import /var/log/nginx/example.com/access.log.2.gz /var/log/nginx/example.com/access.log.3.gz
 ```
 
 Don't import files the scheduler has read or will read. The current log and `access.log.1` are read automatically.
@@ -129,7 +129,7 @@ Don't import files the scheduler has read or will read. The current log and `acc
 
 Each request is checked in this order:
 
-1. **A bot Bots vs People knows.** Matched on the user agent against a list of more than 100 bots. If its operator publishes IP ranges and the request came from outside them, it's a fake.
+1. **A bot Headcount knows.** Matched on the user agent against a list of more than 100 bots. If its operator publishes IP ranges and the request came from outside them, it's a fake.
 2. **A probe.** Requests for files a Statamic site doesn't have, such as `/.env`, `/wp-login.php` or `/phpmyadmin`, are vulnerability scanners, whatever they claim to be.
 3. **A bot it doesn't know.** A user agent that says it's a bot ("bot", "crawler", a URL) is listed by the name it gives.
 4. **A browser.** A browser's user agent counts as a person once that visitor has shown a real browser's signs that day. Otherwise it's a suspected bot.
@@ -137,7 +137,7 @@ Each request is checked in this order:
 
 | Type | What it covers |
 |---|---|
-| People | Real browsers that behaved like one |
+| Humans | Real browsers that behaved like one |
 | Suspected bots | Sent a browser's user agent but showed none of a browser's signs |
 | Search engines | Googlebot, Bingbot, Applebot, DuckDuckBot, YandexBot and others |
 | AI crawlers | GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot, Meta's AI crawler, Amazonbot, Bytespider, CCBot and others |
@@ -156,33 +156,33 @@ Shares are of **page requests**: everything except CSS, JavaScript, fonts, image
 
 Once a week the scheduler downloads the IP range lists that Google, Bing, Apple, OpenAI (GPTBot, OAI-SearchBot and ChatGPT-User) and Perplexity publish. Requests are checked against the stored copy, so a slow download never holds up a page. The **Checked** column in the utility shows whether each bot was verified. Bots whose operators don't publish ranges, such as ClaudeBot, are named by user agent only.
 
-To download the lists straight away, run `php artisan bots-vs-people:ranges`. To switch checking off, set `BOTS_VS_PEOPLE_VERIFY=false`.
+To download the lists straight away, run `php artisan headcount:ranges`. To switch checking off, set `HEADCOUNT_VERIFY=false`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `bots-vs-people:report --days=7` | Shows the split and the top bots in the terminal |
-| `bots-vs-people:aggregate` | Counts what the middleware has recorded (every five minutes by the scheduler) |
-| `bots-vs-people:import` | Reads new lines from the configured logs (every ten minutes when the source is `log`) |
-| `bots-vs-people:import <files>` | Imports whole log files once, such as older rotated logs |
-| `bots-vs-people:ranges` | Downloads the published bot IP ranges (weekly) |
-| `bots-vs-people:prune` | Deletes days older than the retention period (nightly) |
+| `headcount:report --days=7` | Shows the split and the top bots in the terminal |
+| `headcount:aggregate` | Counts what the middleware has recorded (every five minutes by the scheduler) |
+| `headcount:import` | Reads new lines from the configured logs (every ten minutes when the source is `log`) |
+| `headcount:import <files>` | Imports whole log files once, such as older rotated logs |
+| `headcount:ranges` | Downloads the published bot IP ranges (weekly) |
+| `headcount:prune` | Deletes days older than the retention period (nightly) |
 
 ## Configuration
 
-These cover most needs. The [config file](config/bots-vs-people.php) explains every option.
+These cover most needs. The [config file](config/headcount.php) explains every option.
 
 | `.env` setting | Default | |
 |---|---|---|
-| `BOTS_VS_PEOPLE_ENABLED` | `true` | `false` stops recording. The Control Panel still shows what was recorded |
-| `BOTS_VS_PEOPLE_SOURCE` | `middleware` | `middleware` or `log` |
-| `BOTS_VS_PEOPLE_LOG_PATHS` | | Comma-separated access log paths, for the `log` source |
-| `BOTS_VS_PEOPLE_LOG_SCHEDULE` | `*/10 * * * *` | How often the logs are read |
-| `BOTS_VS_PEOPLE_RETENTION_DAYS` | `90` | Days of totals to keep |
-| `BOTS_VS_PEOPLE_EXCLUDE_IPS` | | Comma-separated IPs or ranges to leave out, such as your office |
-| `BOTS_VS_PEOPLE_VERIFY` | `true` | Check bots against their operators' published IP ranges |
-| `BOTS_VS_PEOPLE_BRANDING` | `true` | Show "by D3 Creative" in the utility's footer |
+| `HEADCOUNT_ENABLED` | `true` | `false` stops recording. The Control Panel still shows what was recorded |
+| `HEADCOUNT_SOURCE` | `middleware` | `middleware` or `log` |
+| `HEADCOUNT_LOG_PATHS` | | Comma-separated access log paths, for the `log` source |
+| `HEADCOUNT_LOG_SCHEDULE` | `*/10 * * * *` | How often the logs are read |
+| `HEADCOUNT_RETENTION_DAYS` | `90` | Days of totals to keep |
+| `HEADCOUNT_EXCLUDE_IPS` | | Comma-separated IPs or ranges to leave out, such as your office |
+| `HEADCOUNT_VERIFY` | `true` | Check bots against their operators' published IP ranges |
+| `HEADCOUNT_BRANDING` | `true` | Show "by D3 Creative" in the utility's footer |
 
 The Control Panel is always left out. In the config file you can also leave out paths and user agents, change the probe patterns, and change the limits.
 
@@ -191,8 +191,8 @@ The Control Panel is always left out. In the config file you can also leave out 
 - **No IP addresses are stored.** A visitor is a hash of IP address and user agent, keyed with your app key and the date. The same visitor gets a new, unrelated hash every day, so visits can't be linked across days. IP addresses are only used in memory, to make that hash and to check a claimed bot against its operator's ranges.
 - **No cookies and no JavaScript.** Nothing is added to your pages.
 - **No query strings.** Paths are stored without them, because they can hold email addresses or tokens.
-- **Everything stays on your server**, under `storage/app/bots-vs-people`, as daily totals. The list of visitor hashes is deleted once each day is finished. Days older than the retention period (90 by default) are deleted.
-- **The only outbound requests** are the weekly downloads of the IP range lists from Google, Bing, Apple, OpenAI and Perplexity. They send nothing about your site. Set `BOTS_VS_PEOPLE_VERIFY=false` to make none. Nothing is ever sent to D3 Creative.
+- **Everything stays on your server**, under `storage/app/headcount`, as daily totals. The list of visitor hashes is deleted once each day is finished. Days older than the retention period (90 by default) are deleted.
+- **The only outbound requests** are the weekly downloads of the IP range lists from Google, Bing, Apple, OpenAI and Perplexity. They send nothing about your site. Set `HEADCOUNT_VERIFY=false` to make none. Nothing is ever sent to D3 Creative.
 
 If you use the access log source, your web server's own logs contain IP addresses anyway. Your privacy policy should already say how long you keep them.
 
@@ -208,7 +208,7 @@ The figures are a good estimate, not an exact count.
 
 ## Support
 
-Bots vs People is maintained by [D3 Creative](https://d3creative.uk/?utm_source=bots-vs-people&utm_medium=readme&utm_campaign=support). Report bugs or ask questions in [GitHub issues](https://github.com/d3creativeuk/statamic-bots-vs-people/issues). Report security problems privately instead. See the [security policy](SECURITY.md). For managed Statamic maintenance, visit [d3creative.uk/services/statamic-maintenance](https://d3creative.uk/services/statamic-maintenance?utm_source=bots-vs-people&utm_medium=readme&utm_campaign=support).
+Headcount is maintained by [D3 Creative](https://d3creative.uk/?utm_source=headcount&utm_medium=readme&utm_campaign=support). Report bugs or ask questions in [GitHub issues](https://github.com/d3creativeuk/statamic-headcount/issues). Report security problems privately instead. See the [security policy](SECURITY.md). For managed Statamic maintenance, visit [d3creative.uk/services/statamic-maintenance](https://d3creative.uk/services/statamic-maintenance?utm_source=headcount&utm_medium=readme&utm_campaign=support).
 
 ## License
 

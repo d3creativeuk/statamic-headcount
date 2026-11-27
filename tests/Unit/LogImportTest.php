@@ -1,13 +1,13 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Tests\Unit;
+namespace D3Creative\Headcount\Tests\Unit;
 
-use D3Creative\BotsVsPeople\Ingest\LogImporter;
-use D3Creative\BotsVsPeople\Ingest\LogParser;
-use D3Creative\BotsVsPeople\Reports\Report;
-use D3Creative\BotsVsPeople\Storage\DayStore;
-use D3Creative\BotsVsPeople\Support\State;
-use D3Creative\BotsVsPeople\Tests\TestCase;
+use D3Creative\Headcount\Ingest\LogImporter;
+use D3Creative\Headcount\Ingest\LogParser;
+use D3Creative\Headcount\Reports\Report;
+use D3Creative\Headcount\Storage\DayStore;
+use D3Creative\Headcount\Support\State;
+use D3Creative\Headcount\Tests\TestCase;
 use Carbon\CarbonImmutable;
 
 class LogImportTest extends TestCase
@@ -89,7 +89,7 @@ class LogImportTest extends TestCase
     public function test_incremental_reads_pick_up_where_they_stopped(): void
     {
         $file = $this->logFile($this->line('198.51.100.4', 'GET /a HTTP/1.1', 200, self::GPTBOT));
-        config(['bots-vs-people.log.paths' => [$file]]);
+        config(['headcount.log.paths' => [$file]]);
 
         LogImporter::make()->importConfigured();
         file_put_contents($file, $this->line('198.51.100.4', 'GET /b HTTP/1.1', 200, self::GPTBOT), FILE_APPEND);
@@ -102,7 +102,7 @@ class LogImportTest extends TestCase
     public function test_a_line_still_being_written_waits_for_the_next_run(): void
     {
         $file = $this->logFile($this->line('198.51.100.4', 'GET /a HTTP/1.1', 200, self::GPTBOT) . '198.51.100.4 - - [20/Nov/2026:12:00:00 +0000] "GET /b');
-        config(['bots-vs-people.log.paths' => [$file]]);
+        config(['headcount.log.paths' => [$file]]);
 
         LogImporter::make()->importConfigured();
         $this->assertSame(['/a' => 1], DayStore::read('2026-11-20')['bp']['GPTBot']);
@@ -116,7 +116,7 @@ class LogImportTest extends TestCase
     public function test_after_rotation_it_finishes_the_old_file_then_reads_the_new_one(): void
     {
         $file = $this->logFile($this->line('198.51.100.4', 'GET /a HTTP/1.1', 200, self::GPTBOT));
-        config(['bots-vs-people.log.paths' => [$file]]);
+        config(['headcount.log.paths' => [$file]]);
 
         LogImporter::make()->importConfigured();
 
@@ -133,7 +133,7 @@ class LogImportTest extends TestCase
 
     public function test_an_unreadable_log_is_reported_not_thrown(): void
     {
-        config(['bots-vs-people.log.paths' => ['/nonexistent/access.log']]);
+        config(['headcount.log.paths' => ['/nonexistent/access.log']]);
 
         $results = LogImporter::make()->importConfigured();
 
@@ -164,7 +164,7 @@ class LogImportTest extends TestCase
 
     public function test_the_control_panel_and_excluded_ips_are_left_out(): void
     {
-        config(['bots-vs-people.exclude.ips' => ['198.51.100.0/24']]);
+        config(['headcount.exclude.ips' => ['198.51.100.0/24']]);
 
         $log = $this->line('203.0.113.9', 'GET /cp/dashboard HTTP/1.1', 200, self::CHROME)
             . $this->line('198.51.100.9', 'GET / HTTP/1.1', 200, self::CHROME)
@@ -180,7 +180,7 @@ class LogImportTest extends TestCase
     {
         LogImporter::make()->importFile($this->logFile($this->line('198.51.100.77', 'GET / HTTP/1.1', 200, self::CHROME)));
 
-        foreach (glob($this->storage . '/app/bots-vs-people/{,days/}*.json', GLOB_BRACE) as $file) {
+        foreach (glob($this->storage . '/app/headcount/{,days/}*.json', GLOB_BRACE) as $file) {
             $this->assertStringNotContainsString('198.51.100.77', file_get_contents($file), basename($file));
         }
     }

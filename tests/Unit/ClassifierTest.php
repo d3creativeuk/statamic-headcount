@@ -1,11 +1,11 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Tests\Unit;
+namespace D3Creative\Headcount\Tests\Unit;
 
-use D3Creative\BotsVsPeople\Classification\Catalogue;
-use D3Creative\BotsVsPeople\Classification\Category;
-use D3Creative\BotsVsPeople\Classification\Classifier;
-use D3Creative\BotsVsPeople\Tests\TestCase;
+use D3Creative\Headcount\Classification\Catalogue;
+use D3Creative\Headcount\Classification\Category;
+use D3Creative\Headcount\Classification\Classifier;
+use D3Creative\Headcount\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class ClassifierTest extends TestCase
@@ -144,7 +144,7 @@ class ClassifierTest extends TestCase
 
     public function test_every_catalogue_entry_is_well_formed(): void
     {
-        $sources = array_keys(config('bots-vs-people.verify.sources'));
+        $sources = array_keys(config('headcount.verify.sources'));
         $names = [];
 
         foreach (Catalogue::entries() as $entry) {
@@ -162,7 +162,7 @@ class ClassifierTest extends TestCase
 
     public function test_every_configured_probe_compiles(): void
     {
-        foreach (config('bots-vs-people.probes') as $pattern) {
+        foreach (config('headcount.probes') as $pattern) {
             $this->assertNotFalse(@preg_match($pattern, '/'), $pattern);
         }
     }

@@ -1,11 +1,11 @@
 <?php
 
-namespace D3Creative\BotsVsPeople\Reports;
+namespace D3Creative\Headcount\Reports;
 
 use Carbon\CarbonImmutable;
-use D3Creative\BotsVsPeople\Classification\Catalogue;
-use D3Creative\BotsVsPeople\Classification\Category;
-use D3Creative\BotsVsPeople\Storage\DayStore;
+use D3Creative\Headcount\Classification\Catalogue;
+use D3Creative\Headcount\Classification\Category;
+use D3Creative\Headcount\Storage\DayStore;
 
 /**
  * Adds up the daily totals for a period, shaped for the views.
