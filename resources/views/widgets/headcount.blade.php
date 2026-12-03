@@ -25,9 +25,9 @@
         </div>
 
         <div aria-hidden="true" style="display:flex; gap:2px; height:10px; border-radius:5px; overflow:hidden; background:#ffffff; margin-bottom:12px;">
-            @foreach (['people' => $t['people_share'], 'suspect' => $t['suspect_share'], 'bots' => $t['bots_share']] as $key => $share)
+            @foreach (['people' => [$t['people_share'], 'Humans'], 'suspect' => [$t['suspect_share'], 'Suspected bots'], 'bots' => [$t['bots_share'], 'Bots']] as $key => [$share, $label])
                 @if ($share > 0)
-                    <div style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
+                    <div title="{{ $label }}: {{ number_format($t[$key]) }} {{ \Illuminate\Support\Str::plural('page request', (int) $t[$key]) }} ({{ $share }}%)" style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
                 @endif
             @endforeach
         </div>

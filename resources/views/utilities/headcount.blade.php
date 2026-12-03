@@ -27,7 +27,16 @@
     // colourway can be tried by editing three values on that element.
     $palette = '--headcount-humans:#456990; --headcount-suspected:#EF767A; --headcount-bots:#49BEAA;';
     $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
-    $url = fn ($days) => cp_route('utilities.headcount') . '?days=' . $days;
+    $labels = ['people' => 'Humans', 'suspect' => 'Suspected bots', 'bots' => 'Bots'];
+    $show = $show ?? 'all';
+    // Each link keeps the other setting, so changing the period keeps the
+    // chart's filter and the other way round.
+    $url = fn ($days, $type = null) => cp_route('utilities.headcount') . '?days=' . $days
+        . (($type ?? $show) !== 'all' ? '&show=' . ($type ?? $show) : '');
+    // "1 human", "2 humans" for the hover titles.
+    $count = fn ($value, $singular) => $n($value) . ' ' . \Illuminate\Support\Str::plural($singular, (int) $value);
+    $singular = ['people' => 'human', 'suspect' => 'suspected bot', 'bots' => 'bot'];
+    $pct = fn ($part, $whole) => $whole > 0 ? round($part / $whole * 100, 1) : 0;
 @endphp
 
 @extends('statamic::layout')
@@ -123,7 +132,7 @@
             <div aria-hidden="true" style="display:flex; gap:2px; height:14px; border-radius:7px; overflow:hidden; background:#ffffff;">
                 @foreach (['people' => $t['people_share'], 'suspect' => $t['suspect_share'], 'bots' => $t['bots_share']] as $key => $share)
                     @if ($share > 0)
-                        <div style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
+                        <div title="{{ $labels[$key] }}: {{ $count($t[$key], 'page request') }} ({{ $share }}%)" style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
                     @endif
                 @endforeach
             </div>
@@ -132,20 +141,52 @@
         {{-- Daily chart --}}
         <section style="{{ $card }}" aria-labelledby="hc-daily">
             <h2 id="hc-daily" style="{{ $h2 }}">Page requests per day</h2>
-            <p style="{{ $muted }} margin:0 0 12px;">
-                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['people'] }}; border-radius:2px;"></span> Humans
-                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['suspect'] }}; border-radius:2px; margin-left:10px;"></span> Suspected bots
-                <span style="display:inline-block; width:10px; height:10px; background:{{ $colours['bots'] }}; border-radius:2px; margin-left:10px;"></span> Bots
-            </p>
+            {{-- The legend doubles as the filter. Links rather than script, so the
+                 view stays free of JavaScript; #hc-daily brings the reader back
+                 to the chart after the reload. --}}
+            <nav aria-label="Type of traffic" style="margin:0 0 12px;">
+                <ul style="display:flex; flex-wrap:wrap; gap:4px; list-style:none; margin:0; padding:0;">
+                    @foreach (['all' => 'All'] + $labels as $type => $label)
+                        @php $current = $type === $show; @endphp
+                        <li>
+                            <a href="{{ $url($r['days'], $type) }}#hc-daily"
+                               @if ($current) aria-current="true" @endif
+                               style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; font-size:13px; text-decoration:none; {{ $current ? 'background:#f1f5f9; color:#0f172a; font-weight:600;' : 'color:#475569;' }}">
+                                @if ($type === 'all')
+                                    <span aria-hidden="true" style="display:inline-flex; gap:1px;">
+                                        @foreach (array_keys($labels) as $key)
+                                            <span style="display:inline-block; width:4px; height:10px; background:{{ $colours[$key] }}; border-radius:1px;"></span>
+                                        @endforeach
+                                    </span>
+                                @else
+                                    <span aria-hidden="true" style="display:inline-block; width:10px; height:10px; background:{{ $colours[$type] }}; border-radius:2px;"></span>
+                                @endif
+                                {{ $label }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
 
+            @php
+                // Scale to what's shown, so a single type fills the chart
+                // rather than sitting under the height of all three.
+                $keys = $show === 'all' ? array_keys($labels) : [$show];
+                $max = max(1, ...array_map(fn ($p) => array_sum(array_map(fn ($k) => $p[$k], $keys)), $r['series']));
+            @endphp
             <div aria-hidden="true" style="display:flex; align-items:flex-end; gap:{{ $r['days'] > 30 ? 1 : 3 }}px; height:160px; border-bottom:1px solid #cbd5e1;">
                 @foreach ($r['series'] as $point)
-                    @php $total = $point['people'] + $point['suspect'] + $point['bots']; @endphp
-                    <div title="{{ \Carbon\Carbon::parse($point['date'])->format('D j M') }}: {{ $n($point['people']) }} humans, {{ $n($point['suspect']) }} suspected, {{ $n($point['bots']) }} bots"
-                         style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($total / $r['series_max'] * 100, 2) }}%;">
-                        @foreach (['people', 'suspect', 'bots'] as $key)
+                    @php
+                        $day = \Carbon\Carbon::parse($point['date'])->format('D j M');
+                        $total = $point['people'] + $point['suspect'] + $point['bots'];
+                        $shown = array_sum(array_map(fn ($k) => $point[$k], $keys));
+                    @endphp
+                    <div style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($shown / $max * 100, 2) }}%;">
+                        {{-- A title on each segment, so hovering one shows its own numbers. --}}
+                        @foreach ($keys as $key)
                             @if ($point[$key] > 0)
-                                <div style="flex:{{ $point[$key] }} 0 0; background:{{ $colours[$key] }};"></div>
+                                <div title="{{ $day }}: {{ $count($point[$key], $singular[$key]) }} ({{ $pct($point[$key], $total) }}% of {{ $count($total, 'page request') }})"
+                                     style="flex:{{ $point[$key] }} 0 0; background:{{ $colours[$key] }};"></div>
                             @endif
                         @endforeach
                     </div>

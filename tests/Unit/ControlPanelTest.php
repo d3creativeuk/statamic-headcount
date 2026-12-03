@@ -102,6 +102,37 @@ class ControlPanelTest extends TestCase
         $this->assertSame(30, $data['report']['days']);
     }
 
+    public function test_each_chart_segment_has_its_own_numbers_on_hover(): void
+    {
+        $this->importSample();
+
+        $html = $this->utility(['days' => 7]);
+
+        $this->assertStringContainsString('title="Fri 20 Nov: 1 human (33.3% of 3 page requests)"', $html);
+        $this->assertStringContainsString('title="Fri 20 Nov: 2 bots (66.7% of 3 page requests)"', $html);
+        $this->assertStringContainsString('title="Humans: 1 page request (33.3%)"', $html);
+    }
+
+    public function test_the_daily_chart_filters_by_type_of_traffic(): void
+    {
+        $this->importSample();
+
+        $html = $this->utility(['days' => 7, 'show' => 'bots']);
+
+        $this->assertStringContainsString('title="Fri 20 Nov: 2 bots', $html);
+        $this->assertStringNotContainsString('title="Fri 20 Nov: 1 human', $html);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bots\#hc-daily"\s+aria-current="true"#', $html);
+        // The period links keep the filter.
+        $this->assertMatchesRegularExpression('#<a href="[^"]*days=30&amp;show=bots"#', $html);
+    }
+
+    public function test_an_unknown_filter_shows_all_traffic(): void
+    {
+        $data = app()->getProvider(ServiceProvider::class)->utilityData(Request::create('/', 'GET', ['show' => '<script>']));
+
+        $this->assertSame('all', $data['show']);
+    }
+
     public function test_opening_the_utility_counts_a_small_buffer(): void
     {
         Buffer::append($this->hit('/hello', self::GPTBOT, time: strtotime('2026-11-21 14:00:00 UTC')));

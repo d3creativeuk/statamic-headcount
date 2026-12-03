@@ -87,6 +87,10 @@ class ServiceProvider extends AddonServiceProvider
         $days = (int) ($request?->query('days') ?? 30);
         $days = in_array($days, Report::PERIODS, true) ? $days : 30;
 
+        // Which type of traffic the daily chart shows: all three stacked, or one.
+        $show = (string) ($request?->query('show') ?? 'all');
+        $show = in_array($show, ['all', 'people', 'suspect', 'bots'], true) ? $show : 'all';
+
         if (RecordRequest::configuredForMiddleware()) {
             $size = Buffer::size();
 
@@ -104,6 +108,7 @@ class ServiceProvider extends AddonServiceProvider
             'missing' => $this->missingPages($days),
             'status' => Status::get(),
             'periods' => Report::PERIODS,
+            'show' => $show,
             'branded' => filter_var(config('headcount.branding.enabled', true), FILTER_VALIDATE_BOOLEAN),
         ];
     }
