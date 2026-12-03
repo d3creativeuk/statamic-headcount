@@ -133,7 +133,7 @@ class NginxRulesTest extends TestCase
             ->assertSuccessful();
     }
 
-    public function test_the_utility_shows_missing_pages_and_rules(): void
+    public function test_the_missing_pages_tab_shows_missing_pages_and_rules(): void
     {
         $this->travelTo('2026-11-21 12:00:00');
         $this->app['view']->prependNamespace('statamic', __DIR__ . '/../Fixtures/views');
@@ -142,12 +142,21 @@ class NginxRulesTest extends TestCase
             [$this->line('/<script>x</script>', 404, 'python-requests/2.32.3')],
         ));
 
-        $data = app()->getProvider(ServiceProvider::class)->utilityData(Request::create('/cp/utilities/headcount', 'GET', ['days' => 7]));
+        $data = app()->getProvider(ServiceProvider::class)->utilityData(Request::create('/cp/utilities/headcount', 'GET', ['days' => 7, 'tab' => 'missing']));
         $html = (string) view('headcount::utilities.headcount', $data);
 
         $this->assertStringContainsString('Missing pages bots asked for', $html);
         $this->assertStringContainsString('Suggested NGINX rules', $html);
         $this->assertStringContainsString('^/(wp-admin)([/.]|$)', $html);
         $this->assertStringNotContainsString('<script>x</script>', $html);
+    }
+
+    public function test_missing_pages_are_only_worked_out_when_their_tab_is_open(): void
+    {
+        $this->importLines([$this->line('/wp-admin/', 404, 'python-requests/2.32.3')]);
+        $provider = app()->getProvider(ServiceProvider::class);
+
+        $this->assertNull($provider->utilityData(Request::create('/', 'GET', ['days' => 7]))['missing']);
+        $this->assertNotNull($provider->utilityData(Request::create('/', 'GET', ['days' => 7, 'tab' => 'missing']))['missing']);
     }
 }

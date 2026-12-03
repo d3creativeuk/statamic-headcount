@@ -33,11 +33,14 @@
     $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
     $labels = ['people' => 'Humans', 'suspect' => 'Suspected bots', 'bots' => 'Bots'];
     $show = $show ?? 'all';
-    // Each link keeps the other setting, so changing the period keeps the
-    // chart's filter and the other way round.
-    // Encoded, since a bot's name (show=bot:...) can hold any character.
-    $url = fn ($days, $type = null) => cp_route('utilities.headcount') . '?' . http_build_query(
-        ['days' => $days] + (($type ?? $show) !== 'all' ? ['show' => $type ?? $show] : [])
+    $tab = $tab ?? 'traffic';
+    // Each link keeps the other settings: changing the period keeps the
+    // chart's filter and the open tab, and so on. Encoded, since a bot's name
+    // (show=bot:...) can hold any character.
+    $url = fn ($days, $type = null, $open = null) => cp_route('utilities.headcount') . '?' . http_build_query(
+        ['days' => $days]
+        + (($type ?? $show) !== 'all' ? ['show' => $type ?? $show] : [])
+        + (($open ?? $tab) !== 'traffic' ? ['tab' => $open ?? $tab] : [])
     );
     // "1 human", "2 humans" for the hover titles.
     $count = fn ($value, $singular) => $n($value) . ' ' . \Illuminate\Support\Str::plural($singular, (int) $value);
@@ -311,112 +314,60 @@
             </div>
         </section>
 
-        <div v-pre style="display:contents;">{{-- Reopens the v-pre block for the rest of the report. --}}
+        {{-- Tabs, Statamic's own, so compiled like the combobox: the open
+             tab's content is a v-pre block of its own, and it's the only one
+             rendered. Switching reloads the report through Inertia with
+             ?tab=, which every other link keeps, so a tab can be linked to and
+             stays open when the period or the chart's filter changes. --}}
+        <ui-tabs
+            model-value="{{ $tab }}"
+            v-on:update:model-value="(name) => name ? $inertia.visit({{ json_encode($url($r['days'], null, '__TAB__')) }}.replace('__TAB__', encodeURIComponent(name)), { preserveScroll: true }) : null"
+        >
+            <ui-tab-list>
+                <ui-tab-trigger name="traffic" text="Traffic"></ui-tab-trigger>
+                <ui-tab-trigger name="bots" text="Bots"></ui-tab-trigger>
+                <ui-tab-trigger name="missing" text="Missing pages"></ui-tab-trigger>
+            </ui-tab-list>
 
-        {{-- Breakdown by type --}}
-        <section style="{{ $card }}" aria-labelledby="hc-types">
-            <h2 id="hc-types" style="{{ $h2 }}">By type of traffic</h2>
-            <p style="{{ $muted }} margin:0 0 12px;">Share is of page requests. All requests also counts CSS, JavaScript and images.</p>
+            <ui-tab-content name="{{ $tab }}">
+            <div v-pre style="display:flex; flex-direction:column; gap:20px; padding-top:20px;">
+            @if ($tab === 'traffic')
+            {{-- Breakdown by type --}}
+            <section style="{{ $card }}" aria-labelledby="hc-types">
+                <h2 id="hc-types" style="{{ $h2 }}">By type of traffic</h2>
+                <p style="{{ $muted }} margin:0 0 12px;">Share is of page requests. All requests also counts CSS, JavaScript and images.</p>
 
-            <div style="overflow-x:auto;">
-                <table style="width:100%; border-collapse:collapse;">
-                    <thead>
-                        <tr>
-                            <th scope="col" style="{{ $th }}">Type</th>
-                            <th scope="col" style="{{ $th }} text-align:right;">Page requests</th>
-                            <th scope="col" style="{{ $th }} text-align:right;">All requests</th>
-                            <th scope="col" style="{{ $th }} width:30%;">Share</th>
-                            <th scope="col" style="{{ $th }}">Most requested</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($r['categories'] as $row)
-                            @php $bucket = $row['key'] === 'people' ? 'people' : ($row['key'] === 'suspect' ? 'suspect' : 'bots'); @endphp
-                            <tr>
-                                <th scope="row" style="{{ $td }} text-align:left; font-weight:400;">
-                                    <span style="font-weight:600; color:#0f172a;">{{ $row['label'] }}</span>
-                                    <span style="display:block; {{ $muted }} font-size:12px; max-width:320px;">{{ $row['help'] }}</span>
-                                </th>
-                                <td style="{{ $num }}">{{ $n($row['pages']) }}</td>
-                                <td style="{{ $num }}">{{ $n($row['requests']) }}</td>
-                                <td style="{{ $td }}">
-                                    <div style="display:flex; align-items:center; gap:8px;">
-                                        <div aria-hidden="true" style="flex:1; height:8px; background:#f1f5f9; border-radius:4px; overflow:hidden; min-width:60px;">
-                                            <div style="width:{{ $row['share'] }}%; height:100%; background:{{ $colours[$bucket] }};"></div>
-                                        </div>
-                                        <span style="font-variant-numeric:tabular-nums; min-width:44px; text-align:right;">{{ $row['share'] }}%</span>
-                                    </div>
-                                </td>
-                                <td style="{{ $td }} {{ $muted }} font-size:12px;">
-                                    @foreach (array_slice($row['top_paths'], 0, 3) as $path)
-                                        <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:#64748b;">({{ $n($path['count']) }})</span></div>
-                                    @endforeach
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        {{-- Bots --}}
-        <section style="{{ $card }}" aria-labelledby="hc-bots">
-            <h2 id="hc-bots" style="{{ $h2 }}">Bots by name</h2>
-            <p style="{{ $muted }} margin:0 0 12px;">
-                @if ($status['verify'])
-                    Verified means the requests came from the IP ranges the bot's operator publishes. A request claiming to be one of those bots from anywhere else is listed as fake.
-                @else
-                    Bot verification is switched off, so bots are named by the user agent they send.
-                @endif
-            </p>
-
-            @if ($r['bots'] === [])
-                <p style="{{ $muted }}">No bots recorded in this period.</p>
-            @else
                 <div style="overflow-x:auto;">
                     <table style="width:100%; border-collapse:collapse;">
                         <thead>
                             <tr>
-                                <th scope="col" style="{{ $th }}">Bot</th>
                                 <th scope="col" style="{{ $th }}">Type</th>
                                 <th scope="col" style="{{ $th }} text-align:right;">Page requests</th>
                                 <th scope="col" style="{{ $th }} text-align:right;">All requests</th>
-                                <th scope="col" style="{{ $th }}">Checked</th>
+                                <th scope="col" style="{{ $th }} width:30%;">Share</th>
                                 <th scope="col" style="{{ $th }}">Most requested</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($r['bots'] as $bot)
+                            @foreach ($r['categories'] as $row)
+                                @php $bucket = $row['key'] === 'people' ? 'people' : ($row['key'] === 'suspect' ? 'suspect' : 'bots'); @endphp
                                 <tr>
                                     <th scope="row" style="{{ $td }} text-align:left; font-weight:400;">
-                                        <span style="font-weight:600; color:#0f172a; overflow-wrap:anywhere;">{{ $bot['name'] }}</span>
-                                        @if ($bot['operator'])
-                                            <span style="display:block; {{ $muted }} font-size:12px;">{{ $bot['operator'] }}</span>
-                                        @endif
+                                        <span style="font-weight:600; color:#0f172a;">{{ $row['label'] }}</span>
+                                        <span style="display:block; {{ $muted }} font-size:12px; max-width:320px;">{{ $row['help'] }}</span>
                                     </th>
-                                    <td style="{{ $td }}">{{ $bot['label'] }}</td>
-                                    <td style="{{ $num }}">{{ $n($bot['p']) }}</td>
-                                    <td style="{{ $num }}">{{ $n($bot['r']) }}</td>
-                                    <td style="{{ $td }} white-space:nowrap;">
-                                        @switch ($bot['verification'])
-                                            @case ('verified')
-                                                <span style="color:#15803d; font-weight:500;">✓ Verified</span>
-                                                @break
-                                            @case ('mixed')
-                                                <span style="color:#334155;">Partly verified</span>
-                                                @break
-                                            @case ('unverified')
-                                                <span style="color:#334155;">Not verified yet</span>
-                                                @break
-                                            @case ('fake')
-                                                <span style="color:#b91c1c; font-weight:500;">✕ Fake</span>
-                                                @break
-                                            @default
-                                                <span style="color:#64748b;">By user agent</span>
-                                        @endswitch
+                                    <td style="{{ $num }}">{{ $n($row['pages']) }}</td>
+                                    <td style="{{ $num }}">{{ $n($row['requests']) }}</td>
+                                    <td style="{{ $td }}">
+                                        <div style="display:flex; align-items:center; gap:8px;">
+                                            <div aria-hidden="true" style="flex:1; height:8px; background:#f1f5f9; border-radius:4px; overflow:hidden; min-width:60px;">
+                                                <div style="width:{{ $row['share'] }}%; height:100%; background:{{ $colours[$bucket] }};"></div>
+                                            </div>
+                                            <span style="font-variant-numeric:tabular-nums; min-width:44px; text-align:right;">{{ $row['share'] }}%</span>
+                                        </div>
                                     </td>
                                     <td style="{{ $td }} {{ $muted }} font-size:12px;">
-                                        @foreach ($bot['top_paths'] as $path)
+                                        @foreach (array_slice($row['top_paths'], 0, 3) as $path)
                                             <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:#64748b;">({{ $n($path['count']) }})</span></div>
                                         @endforeach
                                     </td>
@@ -425,92 +376,180 @@
                         </tbody>
                     </table>
                 </div>
-            @endif
-        </section>
+            </section>
 
-        {{-- What AI crawlers and people read --}}
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
-            @foreach ([
-                ['id' => 'hc-ai', 'title' => 'What AI crawlers read', 'intro' => 'The pages AI crawlers and assistants requested most. These are the pages most likely to shape what AI tools say about you.', 'paths' => $r['ai_paths'], 'empty' => 'No AI crawlers in this period.'],
-                ['id' => 'hc-people', 'title' => 'What humans read', 'intro' => 'The pages real visitors requested most.', 'paths' => $r['people_paths'], 'empty' => 'No humans recorded in this period.'],
-            ] as $list)
-                <section style="{{ $card }}" aria-labelledby="{{ $list['id'] }}">
-                    <h2 id="{{ $list['id'] }}" style="{{ $h2 }}">{{ $list['title'] }}</h2>
-                    <p style="{{ $muted }} margin:0 0 12px;">{{ $list['intro'] }}</p>
+            {{-- What AI crawlers and people read --}}
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
+                @foreach ([
+                    ['id' => 'hc-ai', 'title' => 'What AI crawlers read', 'intro' => 'The pages AI crawlers and assistants requested most. These are the pages most likely to shape what AI tools say about you.', 'paths' => $r['ai_paths'], 'empty' => 'No AI crawlers in this period.'],
+                    ['id' => 'hc-people', 'title' => 'What humans read', 'intro' => 'The pages real visitors requested most.', 'paths' => $r['people_paths'], 'empty' => 'No humans recorded in this period.'],
+                ] as $list)
+                    <section style="{{ $card }}" aria-labelledby="{{ $list['id'] }}">
+                        <h2 id="{{ $list['id'] }}" style="{{ $h2 }}">{{ $list['title'] }}</h2>
+                        <p style="{{ $muted }} margin:0 0 12px;">{{ $list['intro'] }}</p>
 
-                    @if ($list['paths'] === [])
-                        <p style="{{ $muted }}">{{ $list['empty'] }}</p>
-                    @else
-                        <ol style="list-style:none; margin:0; padding:0;">
-                            @foreach ($list['paths'] as $path)
-                                <li style="display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px;">
-                                    <span style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }}</span>
-                                    <span style="font-variant-numeric:tabular-nums; color:#334155; white-space:nowrap;">{{ $n($path['count']) }}</span>
-                                </li>
-                            @endforeach
-                        </ol>
-                    @endif
+                        @if ($list['paths'] === [])
+                            <p style="{{ $muted }}">{{ $list['empty'] }}</p>
+                        @else
+                            <ol style="list-style:none; margin:0; padding:0;">
+                                @foreach ($list['paths'] as $path)
+                                    <li style="display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px;">
+                                        <span style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }}</span>
+                                        <span style="font-variant-numeric:tabular-nums; color:#334155; white-space:nowrap;">{{ $n($path['count']) }}</span>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @endif
 
-                    @if ($list['id'] === 'hc-ai' && $r['ai_bots'] !== [])
-                        <p style="{{ $muted }} margin:12px 0 0;">
-                            From {{ implode(', ', array_map(fn ($bot) => $bot['name'] . ' (' . $n($bot['p']) . ')', array_slice($r['ai_bots'], 0, 6))) }}.
-                        </p>
-                    @endif
-                </section>
-            @endforeach
-        </div>
+                        @if ($list['id'] === 'hc-ai' && $r['ai_bots'] !== [])
+                            <p style="{{ $muted }} margin:12px 0 0;">
+                                From {{ implode(', ', array_map(fn ($bot) => $bot['name'] . ' (' . $n($bot['p']) . ')', array_slice($r['ai_bots'], 0, 6))) }}.
+                            </p>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
 
-        {{-- Missing pages and suggested NGINX rules --}}
-        @if (! empty($missing['paths']))
-            <section style="{{ $card }}" aria-labelledby="hc-missing">
-                <h2 id="hc-missing" style="{{ $h2 }}">Missing pages bots asked for</h2>
+            @elseif ($tab === 'bots')
+            {{-- Bots --}}
+            <section style="{{ $card }}" aria-labelledby="hc-bots">
+                <h2 id="hc-bots" style="{{ $h2 }}">Bots by name</h2>
                 <p style="{{ $muted }} margin:0 0 12px;">
-                    Paths that returned "not found" to bots and scanners. Requests your web server already blocks never reach Headcount,
-                    so every one of these still cost your site a PHP request. Blocking them in NGINX stops that.
+                    @if ($status['verify'])
+                        Verified means the requests came from the IP ranges the bot's operator publishes. A request claiming to be one of those bots from anywhere else is listed as fake.
+                    @else
+                        Bot verification is switched off, so bots are named by the user agent they send.
+                    @endif
                 </p>
 
-                <div style="overflow-x:auto;">
-                    <table style="width:100%; border-collapse:collapse;">
-                        <thead>
-                            <tr>
-                                <th scope="col" style="{{ $th }}">Path</th>
-                                <th scope="col" style="{{ $th }} text-align:right;">Requests</th>
-                                <th scope="col" style="{{ $th }}">Suggested rule</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (array_slice($missing['paths'], 0, 20) as $row)
-                                <tr>
-                                    <th scope="row" style="{{ $td }} text-align:left; font-weight:400; overflow-wrap:anywhere;">{{ $row['path'] }}</th>
-                                    <td style="{{ $num }}">{{ $n($row['count']) }}</td>
-                                    <td style="{{ $td }}">
-                                        @if ($row['rule'])
-                                            <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px;">{{ $row['rule'] }}</code>
-                                        @else
-                                            <span style="{{ $muted }} font-size:12px;">{{ $row['note'] }}</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-
-                @if ($missing['rules'])
-                    <details style="margin-top:16px;">
-                        <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Suggested NGINX rules</summary>
-                        <p style="{{ $muted }} margin:10px 0 8px;">
-                            Review every line before using it: a rule blocks the whole path, so make sure none could become a real page.
-                            Paths under a real section of your site are never suggested. Click the rules to select them all.
-                            <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
-                        </p>
-                        <pre style="user-select:all; background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0; white-space:pre;">{{ $missing['rules'] }}</pre>
-                    </details>
+                @if ($r['bots'] === [])
+                    <p style="{{ $muted }}">No bots recorded in this period.</p>
                 @else
-                    <p style="{{ $muted }} margin:12px 0 0;">Nothing has been requested often enough yet to suggest a rule.</p>
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse;">
+                            <thead>
+                                <tr>
+                                    <th scope="col" style="{{ $th }}">Bot</th>
+                                    <th scope="col" style="{{ $th }}">Type</th>
+                                    <th scope="col" style="{{ $th }} text-align:right;">Page requests</th>
+                                    <th scope="col" style="{{ $th }} text-align:right;">All requests</th>
+                                    <th scope="col" style="{{ $th }}">Checked</th>
+                                    <th scope="col" style="{{ $th }}">Most requested</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($r['bots'] as $bot)
+                                    <tr>
+                                        <th scope="row" style="{{ $td }} text-align:left; font-weight:400;">
+                                            <span style="font-weight:600; color:#0f172a; overflow-wrap:anywhere;">{{ $bot['name'] }}</span>
+                                            @if ($bot['operator'])
+                                                <span style="display:block; {{ $muted }} font-size:12px;">{{ $bot['operator'] }}</span>
+                                            @endif
+                                        </th>
+                                        <td style="{{ $td }}">{{ $bot['label'] }}</td>
+                                        <td style="{{ $num }}">{{ $n($bot['p']) }}</td>
+                                        <td style="{{ $num }}">{{ $n($bot['r']) }}</td>
+                                        <td style="{{ $td }} white-space:nowrap;">
+                                            @switch ($bot['verification'])
+                                                @case ('verified')
+                                                    <span style="color:#15803d; font-weight:500;">✓ Verified</span>
+                                                    @break
+                                                @case ('mixed')
+                                                    <span style="color:#334155;">Partly verified</span>
+                                                    @break
+                                                @case ('unverified')
+                                                    <span style="color:#334155;">Not verified yet</span>
+                                                    @break
+                                                @case ('fake')
+                                                    <span style="color:#b91c1c; font-weight:500;">✕ Fake</span>
+                                                    @break
+                                                @default
+                                                    <span style="color:#64748b;">By user agent</span>
+                                            @endswitch
+                                        </td>
+                                        <td style="{{ $td }} {{ $muted }} font-size:12px;">
+                                            @foreach ($bot['top_paths'] as $path)
+                                                <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:#64748b;">({{ $n($path['count']) }})</span></div>
+                                            @endforeach
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </section>
-        @endif
+
+            @else
+            {{-- Missing pages and suggested NGINX rules --}}
+            @if (empty($missing['paths']))
+                <section style="{{ $card }}" aria-labelledby="hc-missing">
+                    <h2 id="hc-missing" style="{{ $h2 }}">Missing pages bots asked for</h2>
+                    <p style="{{ $muted }} margin:0;">
+                        @if ($missing === null)
+                            This list couldn't be worked out. The error is in your Laravel log.
+                        @else
+                            No bot has asked for a missing page in these {{ $r['days'] }} days.
+                        @endif
+                    </p>
+                </section>
+            @else
+                <section style="{{ $card }}" aria-labelledby="hc-missing">
+                    <h2 id="hc-missing" style="{{ $h2 }}">Missing pages bots asked for</h2>
+                    <p style="{{ $muted }} margin:0 0 12px;">
+                        Paths that returned "not found" to bots and scanners. Requests your web server already blocks never reach Headcount,
+                        so every one of these still cost your site a PHP request. Blocking them in NGINX stops that.
+                    </p>
+
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse;">
+                            <thead>
+                                <tr>
+                                    <th scope="col" style="{{ $th }}">Path</th>
+                                    <th scope="col" style="{{ $th }} text-align:right;">Requests</th>
+                                    <th scope="col" style="{{ $th }}">Suggested rule</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (array_slice($missing['paths'], 0, 20) as $row)
+                                    <tr>
+                                        <th scope="row" style="{{ $td }} text-align:left; font-weight:400; overflow-wrap:anywhere;">{{ $row['path'] }}</th>
+                                        <td style="{{ $num }}">{{ $n($row['count']) }}</td>
+                                        <td style="{{ $td }}">
+                                            @if ($row['rule'])
+                                                <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px;">{{ $row['rule'] }}</code>
+                                            @else
+                                                <span style="{{ $muted }} font-size:12px;">{{ $row['note'] }}</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if ($missing['rules'])
+                        <details style="margin-top:16px;">
+                            <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Suggested NGINX rules</summary>
+                            <p style="{{ $muted }} margin:10px 0 8px;">
+                                Review every line before using it: a rule blocks the whole path, so make sure none could become a real page.
+                                Paths under a real section of your site are never suggested. Click the rules to select them all.
+                                <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
+                            </p>
+                            <pre style="user-select:all; background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0; white-space:pre;">{{ $missing['rules'] }}</pre>
+                        </details>
+                    @else
+                        <p style="{{ $muted }} margin:12px 0 0;">Nothing has been requested often enough yet to suggest a rule.</p>
+                    @endif
+                </section>
+            @endif
+
+            @endif
+            </div>
+            </ui-tab-content>
+        </ui-tabs>
+
+        <div v-pre style="display:contents;">{{-- Reopens the v-pre block for the rest of the report. --}}
 
         @if ($r['visitor_cap'])
             <p style="{{ $outside }}">Some days reached the visitor limit (headcount.limits.visitors_per_day), so their visitor counts are a minimum.</p>

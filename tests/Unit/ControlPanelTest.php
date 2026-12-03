@@ -102,6 +102,31 @@ class ControlPanelTest extends TestCase
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'type' => '{{ 7*7 }}']));
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90]));
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90, 'show' => 'x']));
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'bots']));
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'missing']));
+    }
+
+    public function test_each_tab_shows_its_own_sections_and_links_keep_the_tab(): void
+    {
+        $this->importSample();
+
+        $traffic = $this->utility(['days' => 7]);
+        $this->assertStringContainsString('By type of traffic', $traffic);
+        $this->assertStringContainsString('What AI crawlers read', $traffic);
+        $this->assertStringNotContainsString('Bots by name', $traffic);
+        $this->assertStringContainsString('model-value="traffic"', $traffic);
+
+        $bots = $this->utility(['days' => 7, 'tab' => 'bots']);
+        $this->assertStringContainsString('Bots by name', $bots);
+        $this->assertStringNotContainsString('By type of traffic', $bots);
+        // The period links and the chart's filter keep the open tab.
+        $this->assertMatchesRegularExpression('#<a href="[^"]*days=30&amp;tab=bots"#', $bots);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bots&amp;tab=bots\#hc-daily"#', $bots);
+
+        $missing = $this->utility(['days' => 7, 'tab' => 'missing']);
+        $this->assertStringContainsString('Missing pages bots asked for', $missing);
+
+        $this->assertStringContainsString('model-value="traffic"', $this->utility(['days' => 7, 'tab' => 'nonsense']));
     }
 
     public function test_with_nothing_recorded_everything_is_in_v_pre(): void
@@ -115,8 +140,8 @@ class ControlPanelTest extends TestCase
 
     /**
      * Vue compiles whatever isn't inside a v-pre block. That part must be
-     * containers, the chart's fixed heading and the one combobox, whose
-     * options and handler are attributes, which Vue never interpolates.
+     * containers, the chart's fixed heading, the combobox and the tabs, whose
+     * options, names and handlers are attributes, which Vue never interpolates.
      */
     private function assertOnlyTheComboboxIsCompiled(string $html): void
     {
@@ -129,7 +154,10 @@ class ControlPanelTest extends TestCase
         foreach ($dom->getElementsByTagName('*') as $element) {
             $tags[$element->tagName] = true;
         }
-        $this->assertEqualsCanonicalizing(['main', 'div', 'section', 'h2', 'ui-combobox', 'template', 'span'], array_keys($tags));
+        $this->assertEqualsCanonicalizing(
+            ['main', 'div', 'section', 'h2', 'ui-combobox', 'template', 'span', 'ui-tabs', 'ui-tab-list', 'ui-tab-trigger', 'ui-tab-content'],
+            array_keys($tags),
+        );
 
         // The option slot shows labels with v-text, never a mustache.
         $this->assertStringNotContainsString('{{', $dom->saveHTML());

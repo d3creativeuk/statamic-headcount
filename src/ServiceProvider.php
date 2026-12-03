@@ -43,6 +43,9 @@ class ServiceProvider extends AddonServiceProvider
      */
     private const INLINE_FLUSH_BYTES = 2 * 1024 * 1024;
 
+    /** The utility's tabs, the first open by default. */
+    public const TABS = ['traffic', 'bots', 'missing'];
+
     public function register(): void
     {
         parent::register();
@@ -111,17 +114,23 @@ class ServiceProvider extends AddonServiceProvider
 
         $report = Report::make($days);
 
-        // What the daily chart shows: ?show= from a link, or ?type= typed into
-        // its search box, which wins when it names something.
+        // What the daily chart shows: ?show= from a link or the combobox, or
+        // ?type=, a label or bot name written into a link by hand.
         $filter = ChartFilter::resolve(
             is_string($show = $request?->query('show')) ? $show : 'all',
             is_string($type = $request?->query('type')) ? $type : null,
             $report,
         );
 
+        // Which tab is open under the chart. Missing pages reads every entry
+        // and term, so it's only worked out when its tab is the one open.
+        $tab = $request?->query('tab');
+        $tab = in_array($tab, self::TABS, true) ? $tab : self::TABS[0];
+
         return [
             'report' => $report,
-            'missing' => $this->missingPages($days),
+            'tab' => $tab,
+            'missing' => $tab === 'missing' ? $this->missingPages($days) : null,
             'status' => Status::get(),
             'periods' => Report::PERIODS,
             'show' => $filter['key'],
