@@ -31,6 +31,16 @@ That's all for the default setup. Requests are recorded from the next page load,
 
 ![The Headcount utility in the Statamic Control Panel, showing 30 days of demo traffic split into humans, suspected bots and bots](art/headcount-screenshot.jpg)
 
+The report has five tabs:
+
+- **Overview.** The split between humans, suspected bots and bots, and a chart of page requests per day. Filter the chart by type of traffic or by bot: search for "AI crawlers" or "GPTBot", or pick from the list.
+- **Traffic.** Each type of traffic, with its share and the paths it asked for most.
+- **Top pages.** What AI crawlers read and what humans read, side by side.
+- **Bots.** Every bot by name, with its operator and whether it was verified.
+- **Missing pages.** Paths bots asked for that don't exist, with suggested NGINX rules. See [below](#missing-pages-and-nginx-rules).
+
+Hover over a segment of the chart or the share bar to see its count.
+
 Super admins see the utility straight away. To give a role access, tick **Headcount** under Utilities in the role's permissions.
 
 To change any setting, publish the config file:
@@ -164,7 +174,7 @@ To download the lists straight away, run `php artisan headcount:ranges`. To swit
 
 ## Missing pages and NGINX rules
 
-Vulnerability scanners ask for thousands of paths your site doesn't have: `/wp-login.php`, `/.env`, `/.git/config`, `/phpmyadmin`. Each one boots PHP and Statamic just to return a 404. The utility's **Missing pages bots asked for** section lists the paths that returned 404 or 410 to anything that wasn't a person, and turns them into NGINX rules that answer them before PHP runs.
+Vulnerability scanners ask for thousands of paths your site doesn't have: `/wp-login.php`, `/.env`, `/.git/config`, `/phpmyadmin`. Each one boots PHP and Statamic just to return a 404. The utility's **Missing pages** tab lists the paths that returned 404 or 410 to anything that wasn't a person, and turns them into NGINX rules that answer them before PHP runs.
 
 Requests your web server already blocks never reach Headcount, so the list is exactly what's still getting through. Add a rule, and those paths stop appearing.
 
