@@ -8,11 +8,10 @@ use D3Creative\Headcount\Tests\TestCase;
 class ChartFilterTest extends TestCase
 {
     private const REPORT = [
-        'bots' => [
+        'bot_list' => [
             ['name' => 'GPTBot', 'category' => 'ai'],
             ['name' => 'Some Crawler', 'category' => 'other'],
         ],
-        'bot_names' => ['GPTBot', 'Some Crawler'],
     ];
 
     private const POINT = [
@@ -62,12 +61,20 @@ class ChartFilterTest extends TestCase
         $this->assertSame(3, $value('bot:Some Crawler'));
     }
 
-    public function test_options_list_types_then_the_periods_bots(): void
+    public function test_options_list_types_then_the_periods_bots_by_key(): void
     {
-        $values = array_column(ChartFilter::options(self::REPORT), 'value');
+        $options = ChartFilter::options(self::REPORT);
 
-        $this->assertSame(['All', 'Humans', 'Suspected bots', 'Bots', 'Search engines'], array_slice($values, 0, 5));
-        $this->assertContains('AI crawlers', $values);
-        $this->assertSame(['GPTBot', 'Some Crawler'], array_slice($values, -2));
+        $this->assertSame(['all', 'people', 'suspect', 'bots', 'search'], array_slice(array_column($options, 'value'), 0, 5));
+        $this->assertContains(['value' => 'ai', 'label' => 'AI crawlers'], $options);
+        $this->assertSame([
+            ['value' => 'bot:GPTBot', 'label' => 'GPTBot · AI crawlers'],
+            ['value' => 'bot:Some Crawler', 'label' => 'Some Crawler · Other bots'],
+        ], array_slice($options, -2));
+
+        // Every option's value resolves back to itself.
+        foreach ($options as $option) {
+            $this->assertSame($option['value'], ChartFilter::resolve($option['value'], null, self::REPORT)['key']);
+        }
     }
 }

@@ -10,8 +10,8 @@ use D3Creative\Headcount\Classification\Category;
  * bots or bots, one type of bot (AI crawlers, SEO tools), or one bot by name.
  *
  * In the URL it's ?show=all|people|suspect|bots, a category key such as
- * ?show=ai, or ?show=bot:GPTBot. The search box sends what was typed as
- * ?type=, matched here against the same labels the box suggests.
+ * ?show=ai, or ?show=bot:GPTBot, which is also each combobox option's value.
+ * ?type= takes a typed label or bot name instead, for links written by hand.
  */
 final class ChartFilter
 {
@@ -56,38 +56,29 @@ final class ChartFilter
     }
 
     /**
-     * Suggestions for the search box: the types first, then every bot seen in
-     * the period, busiest first, each with a hint at what it is.
+     * Options for the chart's combobox: the types first, then every bot seen
+     * in the period, busiest first. A bot's label names its type too, so
+     * searching "AI" finds the AI crawlers by name as well as the type.
      *
      * @param  array<string, mixed>  $report
-     * @return list<array{value: string, hint: string}>
+     * @return list<array{value: string, label: string}>
      */
     public static function options(array $report): array
     {
-        $options = [['value' => 'All', 'hint' => 'Humans, suspected bots and bots']];
+        $options = [['value' => 'all', 'label' => 'All traffic']];
 
-        foreach (self::BUCKETS as $label) {
-            $options[] = ['value' => $label, 'hint' => 'Type of traffic'];
+        foreach (self::BUCKETS as $key => $label) {
+            $options[] = ['value' => $key, 'label' => $label];
         }
 
         foreach (Category::keys() as $category) {
             if (Category::isBot($category)) {
-                $options[] = ['value' => Category::label($category), 'hint' => 'Type of bot'];
+                $options[] = ['value' => $category, 'label' => Category::label($category)];
             }
         }
 
-        $categoryOf = array_column($report['bots'] ?? [], 'category', 'name');
-        $seen = array_map('mb_strtolower', array_column($options, 'value'));
-
-        foreach ($report['bot_names'] ?? [] as $name) {
-            $name = (string) $name;
-
-            // A bot that happens to share a type's name is reached through the type.
-            if (in_array(mb_strtolower($name), $seen, true)) {
-                continue;
-            }
-
-            $options[] = ['value' => $name, 'hint' => isset($categoryOf[$name]) ? Category::label($categoryOf[$name]) : 'Bot'];
+        foreach ($report['bot_list'] ?? [] as $bot) {
+            $options[] = ['value' => 'bot:' . $bot['name'], 'label' => $bot['name'] . ' · ' . Category::label($bot['category'])];
         }
 
         return $options;
@@ -158,7 +149,7 @@ final class ChartFilter
     private static function botNames(array $report): array
     {
         return array_values(array_unique(array_merge(
-            array_map('strval', $report['bot_names'] ?? []),
+            array_column($report['bot_list'] ?? [], 'name'),
             array_column(Catalogue::entries(), 'name'),
         )));
     }

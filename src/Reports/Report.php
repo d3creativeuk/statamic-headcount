@@ -143,7 +143,7 @@ final class Report
             'categories' => $rows,
             'bots' => array_slice($botRows, 0, 30),
             // Every bot seen in the period, busiest first, for the chart's filter.
-            'bot_names' => array_column($botRows, 'name'),
+            'bot_list' => array_map(fn ($bot) => ['name' => (string) $bot['name'], 'category' => $bot['category']], $botRows),
             'ai_bots' => array_values(array_filter($botRows, fn ($bot) => $bot['category'] === Category::AI)),
             'ai_paths' => self::top($paths[Category::AI] ?? [], 15),
             'people_paths' => self::top($paths[Category::PEOPLE] ?? [], 15),

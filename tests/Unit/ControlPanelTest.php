@@ -91,9 +91,61 @@ class ControlPanelTest extends TestCase
         $this->assertStringNotContainsString('<script>x</script>', $html);
         $this->assertStringContainsString('&lt;script&gt;', $html);
 
-        // Everything the addon prints sits inside the v-pre root.
-        $inner = substr($html, strpos($html, '<main id="stub-layout">') + 23);
-        $this->assertStringStartsWith('<div v-pre', ltrim($inner));
+        $this->assertOnlyTheComboboxIsCompiled($html);
+    }
+
+    public function test_only_the_combobox_is_compiled_whatever_the_filter(): void
+    {
+        $this->importSample();
+
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'show' => 'bot:GPTBot']));
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'type' => '{{ 7*7 }}']));
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90]));
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90, 'show' => 'x']));
+    }
+
+    public function test_with_nothing_recorded_everything_is_in_v_pre(): void
+    {
+        $html = $this->utility();
+        $dom = $this->compiledPart($html);
+
+        $this->assertSame(0, $dom->getElementsByTagName('ui-combobox')->length);
+        $this->assertSame('', trim($dom->textContent));
+    }
+
+    /**
+     * Vue compiles whatever isn't inside a v-pre block. That part must be
+     * containers, the chart's fixed heading and the one combobox, whose
+     * options and handler are attributes, which Vue never interpolates.
+     */
+    private function assertOnlyTheComboboxIsCompiled(string $html): void
+    {
+        $dom = $this->compiledPart($html);
+
+        $this->assertSame(1, $dom->getElementsByTagName('ui-combobox')->length);
+        $this->assertSame('Page requests per day', trim(preg_replace('/\s+/', ' ', $dom->textContent)));
+
+        $tags = [];
+        foreach ($dom->getElementsByTagName('*') as $element) {
+            $tags[$element->tagName] = true;
+        }
+        $this->assertEqualsCanonicalizing(['main', 'div', 'section', 'h2', 'ui-combobox'], array_keys($tags));
+    }
+
+    /** The addon's output with every v-pre block taken out. */
+    private function compiledPart(string $html): \DOMDocument
+    {
+        $inner = substr($html, strpos($html, '<main id="stub-layout">'));
+        $inner = substr($inner, 0, strpos($inner, '</main>') + 7);
+
+        $dom = new \DOMDocument();
+        @$dom->loadHTML('<?xml encoding="utf-8">' . $inner, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+
+        foreach (iterator_to_array((new \DOMXPath($dom))->query('//*[@v-pre]')) as $element) {
+            $element->parentNode?->removeChild($element);
+        }
+
+        return $dom;
     }
 
     public function test_an_unknown_period_falls_back_to_30_days(): void
@@ -162,7 +214,9 @@ class ControlPanelTest extends TestCase
         $this->assertStringNotContainsString('title="Fri 20 Nov: 1 human', $html);
         // GPTBot gets its own current chip, its link encoded.
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bot%3AGPTBot\#hc-daily"\s+aria-current="true"#', $html);
-        $this->assertStringContainsString('<option value="GPTBot" label="AI crawlers">', $html);
+        // The combobox gets every option as JSON in a bound attribute.
+        $this->assertStringContainsString('{&quot;value&quot;:&quot;bot:GPTBot&quot;,&quot;label&quot;:&quot;GPTBot \\u00b7 AI crawlers&quot;}', $html);
+        $this->assertStringContainsString('model-value="bot:GPTBot"', $html);
         $this->assertMatchesRegularExpression('#<th scope="col"[^>]*>GPTBot</th>#', $html);
     }
 

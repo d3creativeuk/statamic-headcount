@@ -4,7 +4,11 @@
     v-pre: Statamic compiles utility HTML as a Vue template, so Vue would run
     any {{ }} inside printed text. Paths and user agents come from visitors,
     so a bot requesting /{{ ...js... }} could otherwise run script in a CP
-    session. v-pre stops Vue compiling this subtree. Keep all markup inside it.
+    session. v-pre stops Vue compiling a subtree. Keep all markup inside a
+    v-pre block. The one exception is the daily chart's <ui-combobox>,
+    Statamic's own searchable dropdown, which only works compiled: it prints
+    no text of its own, and its options, bot names included, go in as JSON
+    in a bound attribute, which Vue reads as data and shows as plain text.
 
     Inline styles only: Statamic 6 lifts this view's content out of the CP
     layout, which drops <style> tags, and the CP's own classes change between
@@ -47,7 +51,8 @@
 @section('title', 'Headcount')
 
 @section('content')
-<div v-pre style="{{ $palette }} display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
+<div style="{{ $palette }} display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
+<div v-pre style="display:contents;">
 
     <header style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:32px 0 0;">
         <div>
@@ -147,15 +152,16 @@
             </div>
         </section>
 
-        {{-- Daily chart --}}
+        </div>{{-- Closes the v-pre block, for the chart's combobox. --}}
+
+        {{-- Daily chart. Compiled for the combobox, so everything that
+             prints text sits in a v-pre block of its own. --}}
         <section style="{{ $card }}" aria-labelledby="hc-daily">
             <h2 id="hc-daily" style="{{ $h2 }}">Page requests per day</h2>
-            {{-- The legend doubles as the quick filter, and the search box
-                 reaches every type of bot and every bot by name. Links and a
-                 GET form rather than script, so the view stays free of
-                 JavaScript; #hc-daily brings the reader back to the chart. --}}
+            {{-- The legend doubles as the quick filter, and the combobox
+                 reaches every type of bot and every bot by name. --}}
             <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin:0 0 12px;">
-                <nav aria-label="Type of traffic">
+                <nav v-pre aria-label="Type of traffic">
                     <ul style="display:flex; flex-wrap:wrap; gap:4px; list-style:none; margin:0; padding:0;">
                         @php
                             $chips = ['all' => 'All'] + $labels;
@@ -186,23 +192,22 @@
                     </ul>
                 </nav>
 
-                {{-- A datalist is the browser's own searchable dropdown: type to
-                     narrow it, pick one, then Enter or Show. --}}
-                <form method="get" action="{{ cp_route('utilities.headcount') }}#hc-daily" role="search" aria-label="Show one type of traffic or bot" style="display:flex; align-items:center; gap:6px; margin:0;">
-                    <input type="hidden" name="days" value="{{ $r['days'] }}">
-                    <input type="hidden" name="show" value="{{ $show }}">
-                    <label for="hc-type" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;">Type of traffic or bot</label>
-                    <input id="hc-type" type="text" name="type" list="hc-type-options" autocomplete="off" spellcheck="false"
-                           placeholder="Search types and bots"
-                           style="width:220px; padding:5px 10px; font-size:13px; line-height:1.4; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff; color:#0f172a;">
-                    <datalist id="hc-type-options">
-                        @foreach ($filterOptions as $option)
-                            <option value="{{ $option['value'] }}" label="{{ $option['hint'] }}"></option>
-                        @endforeach
-                    </datalist>
-                    <button type="submit" style="padding:5px 12px; font-size:13px; line-height:1.4; font-weight:500; border:1px solid #cbd5e1; border-radius:6px; background:#f8fafc; color:#0f172a; cursor:pointer;">Show</button>
-                </form>
+                {{-- Picking an option reloads the report through Inertia, as the
+                     CP's own pages do, keeping the scroll position. The URL is
+                     built here with a placeholder for the option's key. --}}
+                <div style="width:280px; max-width:100%;">
+                    <ui-combobox
+                        size="sm"
+                        placeholder="Search types and bots"
+                        aria-label="Show one type of traffic or bot"
+                        model-value="{{ $show }}"
+                        v-bind:options="{{ json_encode($filterOptions) }}"
+                        v-on:update:model-value="(key) => key ? $inertia.visit({{ json_encode($url($r['days'], '__SHOW__')) }}.replace('__SHOW__', encodeURIComponent(key)), { preserveScroll: true }) : null"
+                    ></ui-combobox>
+                </div>
             </div>
+
+            <div v-pre>
 
             @php
                 $stacked = $filter['kind'] === 'all';
@@ -294,7 +299,10 @@
                     </table>
                 </div>
             </details>
+            </div>
         </section>
+
+        <div v-pre style="display:contents;">{{-- Reopens the v-pre block for the rest of the report. --}}
 
         {{-- Breakdown by type --}}
         <section style="{{ $card }}" aria-labelledby="hc-types">
@@ -524,5 +532,6 @@
             @endif
         </p>
     </footer>
+</div>
 </div>
 @endsection

@@ -13,9 +13,9 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - **Filter the daily chart by type of traffic or by bot.** The chart's legend is now a quick
   filter (All, Humans, Suspected bots or Bots), and a search box beside it reaches every type
   of bot (search engines, AI crawlers, SEO tools and the rest) and every bot by name, such as
-  GPTBot. What's picked is scaled to fill the chart and gets its own column in the chart's
-  table, and the period buttons keep it. The search box is the browser's own searchable list
-  in a plain form, so the view still needs no JavaScript.
+  GPTBot. The search box is Statamic's own combobox, so it looks like the rest of the Control
+  Panel, and picking from it updates the report straight away. What's picked is scaled to fill
+  the chart and gets its own column in the chart's table, and the period buttons keep it.
 - **Numbers on hover.** Each segment of the daily chart and the share bar shows its own count
   and share as soon as it's hovered, in the utility and the dashboard widget. The tooltips come
   from a small plain-CSS stylesheet, the addon's first, which Statamic publishes to
