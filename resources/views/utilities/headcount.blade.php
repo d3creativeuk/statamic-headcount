@@ -25,7 +25,7 @@
     $num = $td . ' text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;';
     // One custom property per type of traffic, set on the root below, so a
     // colourway can be tried by editing three values on that element.
-    $palette = '--headcount-humans:#88C28A; --headcount-suspected:#DFA36D; --headcount-bots:#BBA3E8;';
+    $palette = '--headcount-humans:#456990; --headcount-suspected:#EF767A; --headcount-bots:#49BEAA;';
     $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
     $url = fn ($days) => cp_route('utilities.headcount') . '?days=' . $days;
 @endphp

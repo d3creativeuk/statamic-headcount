@@ -3,7 +3,7 @@
     $t = $report['totals'];
     // One custom property per type of traffic, set on the root below, so a
     // colourway can be tried by editing three values on that element.
-    $palette = '--headcount-humans:#88C28A; --headcount-suspected:#DFA36D; --headcount-bots:#BBA3E8;';
+    $palette = '--headcount-humans:#456990; --headcount-suspected:#EF767A; --headcount-bots:#49BEAA;';
     $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
 @endphp
 <div v-pre style="{{ $palette }} background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:10px; padding:16px 20px;">
