@@ -2,8 +2,8 @@
     Headcount: hover tooltips for the daily chart and the share bars.
 
     The views keep inline styles (Statamic 6 drops <style> tags from utility
-    views); this file holds only what an inline style can't do, :hover and
-    ::after. Plain CSS, so the addon still has no build step. Statamic loads
+    views); this file holds only what an inline style can't do: :hover,
+    ::after and dark mode. Plain CSS, so the addon still has no build step. Statamic loads
     it on every Control Panel page, so everything here is scoped to
     data-headcount-* attributes, which only Headcount's views print.
 */
@@ -60,4 +60,54 @@
 [data-headcount-clear]:focus-visible {
     background: #e2e8f0;
     color: #0f172a;
+}
+
+/*
+    Dark mode. The Control Panel puts .dark on <html>. Each view's root
+    ([data-headcount]) sets its light colours inline from View\Theme, and an
+    inline style beats any rule here, hence !important. The values follow
+    Statamic's own theme colours, so the cards match its panels (gray-850
+    with a gray-700 edge) and a custom Control Panel theme carries through.
+    The fallbacks are Statamic's default zinc greys.
+*/
+.dark [data-headcount] {
+    --headcount-card: var(--theme-color-gray-850, #1f1f23) !important;
+    --headcount-card-border: color-mix(in oklab, var(--theme-color-gray-700, #3f3f46) 80%, transparent) !important;
+    --headcount-text: var(--theme-color-gray-200, #e4e4e7) !important;
+    --headcount-heading: var(--theme-color-gray-50, #fafafa) !important;
+    --headcount-label: var(--theme-color-gray-300, #d4d4d8) !important;
+    --headcount-muted: var(--theme-color-gray-400, #a1a1aa) !important;
+    --headcount-faint: var(--theme-color-gray-500, #71717a) !important;
+    --headcount-border: var(--theme-color-gray-700, #3f3f46) !important;
+    --headcount-line: var(--theme-color-gray-800, #27272a) !important;
+    --headcount-fill: var(--theme-color-gray-800, #27272a) !important;
+    --headcount-raised: var(--theme-color-gray-700, #3f3f46) !important;
+    --headcount-raised-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+    --headcount-axis: var(--theme-color-gray-700, #3f3f46) !important;
+    --headcount-link: var(--theme-color-ui-accent-text, #818cf8) !important;
+    --headcount-verified: #4ade80 !important;
+    --headcount-fake: #f87171 !important;
+    --headcount-code-block: var(--theme-color-gray-950, #09090b) !important;
+    --headcount-code-text: var(--theme-color-gray-200, #e4e4e7) !important;
+    --headcount-error-bg: color-mix(in oklab, #ef4444 14%, transparent) !important;
+    --headcount-error-border: color-mix(in oklab, #ef4444 40%, transparent) !important;
+    --headcount-error-text: #fecaca !important;
+    --headcount-warning-bg: color-mix(in oklab, #f59e0b 14%, transparent) !important;
+    --headcount-warning-border: color-mix(in oklab, #f59e0b 40%, transparent) !important;
+    --headcount-warning-text: #fde68a !important;
+    --headcount-info-bg: color-mix(in oklab, #0ea5e9 14%, transparent) !important;
+    --headcount-info-border: color-mix(in oklab, #0ea5e9 40%, transparent) !important;
+    --headcount-info-text: #bae6fd !important;
+}
+
+/* Tooltips and the filter's cross, which this file styles directly. */
+.dark [data-headcount-tip]::after {
+    background: var(--theme-color-gray-950, #09090b);
+    box-shadow: 0 0 0 1px var(--theme-color-gray-700, #3f3f46), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.dark [data-headcount-clear]:hover,
+.dark [data-headcount-clear]:focus-visible {
+    background: var(--theme-color-gray-700, #3f3f46);
+    color: var(--theme-color-gray-50, #fafafa);
 }

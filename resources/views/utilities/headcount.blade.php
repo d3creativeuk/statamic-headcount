@@ -18,18 +18,19 @@
     $r = $report;
     $t = $r['totals'];
     $n = fn ($value) => number_format((int) $value);
-    $card = 'background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:10px; padding:20px;';
-    $h2 = 'font-size:16px; font-weight:600; color:#0f172a; margin:0 0 4px;';
-    $muted = 'color:#475569; font-size:13px; line-height:1.5;';
+    $card = 'background:var(--headcount-card); color:var(--headcount-text); border:1px solid var(--headcount-card-border); border-radius:10px; padding:20px;';
+    $h2 = 'font-size:16px; font-weight:600; color:var(--headcount-heading); margin:0 0 4px;';
+    $muted = 'color:var(--headcount-muted); font-size:13px; line-height:1.5;';
     // Outside the cards the CP's own background shows through (light or dark
     // mode), so inherit its text colour instead of fixing one.
     $outside = 'color:inherit; opacity:.8; font-size:13px; line-height:1.5;';
-    $th = 'text-align:left; font-weight:600; font-size:12px; color:#475569; padding:8px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;';
-    $td = 'padding:8px 10px; border-bottom:1px solid #f1f5f9; font-size:13px; vertical-align:top;';
+    $th = 'text-align:left; font-weight:600; font-size:12px; color:var(--headcount-muted); padding:8px 10px; border-bottom:1px solid var(--headcount-border); white-space:nowrap;';
+    $td = 'padding:8px 10px; border-bottom:1px solid var(--headcount-line); font-size:13px; vertical-align:top;';
     $num = $td . ' text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;';
-    // One custom property per type of traffic, set on the root below, so a
-    // colourway can be tried by editing three values on that element.
-    $palette = '--headcount-humans:#456990; --headcount-suspected:#EF767A; --headcount-bots:#49BEAA;';
+    // Every colour is a custom property, set on the root below from
+    // View\Theme, so a colourway can be tried by editing values on that
+    // element, and the stylesheet can swap them for dark mode.
+    $palette = \D3Creative\Headcount\View\Theme::variables();
     $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
     $labels = ['people' => 'Humans', 'suspect' => 'Suspected bots', 'bots' => 'Bots'];
     $show = $show ?? 'all';
@@ -60,7 +61,7 @@
 @section('title', 'Headcount')
 
 @section('content')
-<div style="{{ $palette }} display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
+<div data-headcount style="{{ $palette }} display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
 <div v-pre style="display:contents;">
 
     <header style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:32px 0 0;">
@@ -75,13 +76,13 @@
         </div>
 
         <nav aria-label="Period">
-            <ul style="display:flex; gap:4px; list-style:none; margin:0; padding:4px; background:#f1f5f9; border-radius:8px;">
+            <ul style="display:flex; gap:4px; list-style:none; margin:0; padding:4px; background:var(--headcount-fill); border-radius:8px;">
                 @foreach ($periods as $period)
                     @php $current = $period === $r['days']; @endphp
                     <li>
                         <a href="{{ $url($period) }}"
                            @if ($current) aria-current="page" @endif
-                           style="display:block; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:500; text-decoration:none; {{ $current ? 'background:#ffffff; color:#0f172a; box-shadow:0 1px 2px rgba(15,23,42,.12);' : 'color:#334155;' }}">
+                           style="display:block; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:500; text-decoration:none; {{ $current ? 'background:var(--headcount-raised); color:var(--headcount-heading); box-shadow:var(--headcount-raised-shadow);' : 'color:var(--headcount-label);' }}">
                             {{ $period }} days
                         </a>
                     </li>
@@ -93,9 +94,9 @@
     @foreach ($status['notices'] as $notice)
         @php
             $tone = match ($notice['level']) {
-                'error' => 'background:#fef2f2; border-color:#fecaca; color:#7f1d1d;',
-                'warning' => 'background:#fffbeb; border-color:#fde68a; color:#78350f;',
-                default => 'background:#f0f9ff; border-color:#bae6fd; color:#0c4a6e;',
+                'error' => 'background:var(--headcount-error-bg); border-color:var(--headcount-error-border); color:var(--headcount-error-text);',
+                'warning' => 'background:var(--headcount-warning-bg); border-color:var(--headcount-warning-border); color:var(--headcount-warning-text);',
+                default => 'background:var(--headcount-info-bg); border-color:var(--headcount-info-border); color:var(--headcount-info-text);',
             };
         @endphp
         <div role="{{ $notice['level'] === 'error' ? 'alert' : 'status' }}" style="border:1px solid; border-radius:8px; padding:12px 14px; font-size:13px; line-height:1.5; {{ $tone }}">
@@ -109,15 +110,15 @@
             @if ($status['source'] === 'log')
                 <p style="{{ $muted }} margin:8px 0 0;">
                     Headcount reads your access log every ten minutes. To read it now, run
-                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:import</code>.
+                    <code style="background:var(--headcount-fill); padding:1px 5px; border-radius:4px;">php artisan headcount:import</code>.
                     To include older logs, pass them to the same command, e.g.
-                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:import /var/log/nginx/access.log.2.gz</code>.
+                    <code style="background:var(--headcount-fill); padding:1px 5px; border-radius:4px;">php artisan headcount:import /var/log/nginx/access.log.2.gz</code>.
                 </p>
             @else
                 <p style="{{ $muted }} margin:8px 0 0;">
                     Requests are recorded as your site serves them and counted every five minutes by Laravel's scheduler.
                     Visit a page on the site, then reload this one. If nothing appears, check
-                    <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan schedule:run</code>
+                    <code style="background:var(--headcount-fill); padding:1px 5px; border-radius:4px;">php artisan schedule:run</code>
                     runs every minute on the server.
                 </p>
             @endif
@@ -162,8 +163,8 @@
                     ['key' => 'bots', 'label' => 'Bots', 'share' => $t['bots_share'], 'count' => $t['bots'], 'note' => count($r['bots']) . ' named bots and tools'],
                 ] as $stat)
                     <div style="border-left:4px solid {{ $colours[$stat['key']] }}; padding-left:12px;">
-                        <div style="font-size:13px; color:#334155; font-weight:500;">{{ $stat['label'] }}</div>
-                        <div style="font-size:28px; font-weight:600; color:#0f172a; line-height:1.2; font-variant-numeric:tabular-nums;">{{ $stat['share'] }}%</div>
+                        <div style="font-size:13px; color:var(--headcount-label); font-weight:500;">{{ $stat['label'] }}</div>
+                        <div style="font-size:28px; font-weight:600; color:var(--headcount-heading); line-height:1.2; font-variant-numeric:tabular-nums;">{{ $stat['share'] }}%</div>
                         <div style="{{ $muted }}">{{ $n($stat['count']) }} page requests · {{ $stat['note'] }}</div>
                     </div>
                 @endforeach
@@ -208,19 +209,19 @@
                                 {{-- Picked in the search box: always the current one,
                                      so it's a label with a cross to go back to all
                                      traffic, rather than a link to itself. --}}
-                                <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 4px 4px 10px; border-radius:6px; font-size:13px; background:#f1f5f9; color:#0f172a; font-weight:600;">
+                                <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 4px 4px 10px; border-radius:6px; font-size:13px; background:var(--headcount-fill); color:var(--headcount-heading); font-weight:600;">
                                     <span aria-hidden="true" style="display:inline-block; width:10px; height:10px; background:{{ $colours[$filter['bucket']] }}; border-radius:2px;"></span>
                                     <span aria-current="true">{{ $label }}</span>
                                     <a href="{{ $url($r['days'], 'all') }}#hc-daily" data-headcount-clear
                                        aria-label="Remove the {{ $label }} filter" title="Remove filter"
-                                       style="display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:4px; color:#64748b;">
+                                       style="display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:4px; color:var(--headcount-faint);">
                                         <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg>
                                     </a>
                                 </span>
                                 @else
                                 <a href="{{ $url($r['days'], $type) }}#hc-daily"
                                    @if ($current) aria-current="true" @endif
-                                   style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; font-size:13px; text-decoration:none; {{ $current ? 'background:#f1f5f9; color:#0f172a; font-weight:600;' : 'color:#475569;' }}">
+                                   style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; font-size:13px; text-decoration:none; {{ $current ? 'background:var(--headcount-fill); color:var(--headcount-heading); font-weight:600;' : 'color:var(--headcount-muted);' }}">
                                     @if ($type === 'all')
                                         <span aria-hidden="true" style="display:inline-flex; gap:1px;">
                                             @foreach (array_keys($labels) as $key)
@@ -290,7 +291,7 @@
                 <p role="status" style="{{ $muted }} margin:0 0 12px;">No page requests from {{ $from }} in these {{ $r['days'] }} days.</p>
             @endif
 
-            <div aria-hidden="true" style="display:flex; align-items:flex-end; gap:{{ $r['days'] > 30 ? 1 : 3 }}px; height:160px; border-bottom:1px solid #cbd5e1;">
+            <div aria-hidden="true" style="display:flex; align-items:flex-end; gap:{{ $r['days'] > 30 ? 1 : 3 }}px; height:160px; border-bottom:1px solid var(--headcount-axis);">
                 @foreach ($r['series'] as $point)
                     @php
                         $day = \Carbon\Carbon::parse($point['date'])->format('D j M');
@@ -326,7 +327,7 @@
             @endphp
             @if ($showChartTable)
             <details style="margin-top:12px;">
-                <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Show as a table</summary>
+                <summary style="cursor:pointer; font-size:13px; color:var(--headcount-link);">Show as a table</summary>
             @else
             <div style="{{ $srOnly }}">
             @endif
@@ -390,14 +391,14 @@
                                 @php $bucket = $row['key'] === 'people' ? 'people' : ($row['key'] === 'suspect' ? 'suspect' : 'bots'); @endphp
                                 <tr>
                                     <th scope="row" style="{{ $td }} text-align:left; font-weight:400;">
-                                        <span style="font-weight:600; color:#0f172a;">{{ $row['label'] }}</span>
+                                        <span style="font-weight:600; color:var(--headcount-heading);">{{ $row['label'] }}</span>
                                         <span style="display:block; {{ $muted }} font-size:12px; max-width:320px;">{{ $row['help'] }}</span>
                                     </th>
                                     <td style="{{ $num }}">{{ $n($row['pages']) }}</td>
                                     <td style="{{ $num }}">{{ $n($row['requests']) }}</td>
                                     <td style="{{ $td }}">
                                         <div style="display:flex; align-items:center; gap:8px;">
-                                            <div aria-hidden="true" style="flex:1; height:8px; background:#f1f5f9; border-radius:4px; overflow:hidden; min-width:60px;">
+                                            <div aria-hidden="true" style="flex:1; height:8px; background:var(--headcount-fill); border-radius:4px; overflow:hidden; min-width:60px;">
                                                 <div style="width:{{ $row['share'] }}%; height:100%; background:{{ $colours[$bucket] }};"></div>
                                             </div>
                                             <span style="font-variant-numeric:tabular-nums; min-width:44px; text-align:right;">{{ $row['share'] }}%</span>
@@ -405,7 +406,7 @@
                                     </td>
                                     <td style="{{ $td }} {{ $muted }} font-size:12px;">
                                         @foreach (array_slice($row['top_paths'], 0, 3) as $path)
-                                            <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:#64748b;">({{ $n($path['count']) }})</span></div>
+                                            <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:var(--headcount-faint);">({{ $n($path['count']) }})</span></div>
                                         @endforeach
                                     </td>
                                 </tr>
@@ -433,9 +434,9 @@
                         @else
                             <ol style="list-style:none; margin:0; padding:0;">
                                 @foreach ($list['paths'] as $path)
-                                    <li style="display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px;">
+                                    <li style="display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid var(--headcount-line); font-size:13px;">
                                         <span style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }}</span>
-                                        <span style="font-variant-numeric:tabular-nums; color:#334155; white-space:nowrap;">{{ $n($path['count']) }}</span>
+                                        <span style="font-variant-numeric:tabular-nums; color:var(--headcount-label); white-space:nowrap;">{{ $n($path['count']) }}</span>
                                     </li>
                                 @endforeach
                             </ol>
@@ -482,7 +483,7 @@
                                 @foreach ($r['bots'] as $bot)
                                     <tr>
                                         <th scope="row" style="{{ $td }} text-align:left; font-weight:400;">
-                                            <span style="font-weight:600; color:#0f172a; overflow-wrap:anywhere;">{{ $bot['name'] }}</span>
+                                            <span style="font-weight:600; color:var(--headcount-heading); overflow-wrap:anywhere;">{{ $bot['name'] }}</span>
                                             @if ($bot['operator'])
                                                 <span style="display:block; {{ $muted }} font-size:12px;">{{ $bot['operator'] }}</span>
                                             @endif
@@ -493,24 +494,24 @@
                                         <td style="{{ $td }} white-space:nowrap;">
                                             @switch ($bot['verification'])
                                                 @case ('verified')
-                                                    <span style="color:#15803d; font-weight:500;">✓ Verified</span>
+                                                    <span style="color:var(--headcount-verified); font-weight:500;">✓ Verified</span>
                                                     @break
                                                 @case ('mixed')
-                                                    <span style="color:#334155;">Partly verified</span>
+                                                    <span style="color:var(--headcount-label);">Partly verified</span>
                                                     @break
                                                 @case ('unverified')
-                                                    <span style="color:#334155;">Not verified yet</span>
+                                                    <span style="color:var(--headcount-label);">Not verified yet</span>
                                                     @break
                                                 @case ('fake')
-                                                    <span style="color:#b91c1c; font-weight:500;">✕ Fake</span>
+                                                    <span style="color:var(--headcount-fake); font-weight:500;">✕ Fake</span>
                                                     @break
                                                 @default
-                                                    <span style="color:#64748b;">By user agent</span>
+                                                    <span style="color:var(--headcount-faint);">By user agent</span>
                                             @endswitch
                                         </td>
                                         <td style="{{ $td }} {{ $muted }} font-size:12px;">
                                             @foreach ($bot['top_paths'] as $path)
-                                                <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:#64748b;">({{ $n($path['count']) }})</span></div>
+                                                <div style="overflow-wrap:anywhere;">{{ $path['path'] !== '' ? $path['path'] : 'Other paths' }} <span style="color:var(--headcount-faint);">({{ $n($path['count']) }})</span></div>
                                             @endforeach
                                         </td>
                                     </tr>
@@ -549,7 +550,7 @@
                         // away below with the reason.
                         $blocked = array_values(array_filter($missing['paths'], fn ($row) => $row['rule'] !== null));
                         $notBlocked = array_values(array_filter($missing['paths'], fn ($row) => $row['rule'] === null));
-                        $h3 = 'font-size:14px; font-weight:600; color:#0f172a; margin:0 0 4px;';
+                        $h3 = 'font-size:14px; font-weight:600; color:var(--headcount-heading); margin:0 0 4px;';
                     @endphp
 
                     @if ($missing['rules'])
@@ -558,9 +559,9 @@
                             Review these, then add them to this site's NGINX config and reload NGINX.
                             Each rule blocks a whole path, so check none could become a real page; paths under a real section of your site are never suggested.
                             Click the rules to select them all.
-                            <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
+                            <code style="background:var(--headcount-fill); padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
                         </p>
-                        <pre style="user-select:all; background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0 0 20px; white-space:pre;">{{ $missing['rules'] }}</pre>
+                        <pre style="user-select:all; background:var(--headcount-code-block); color:var(--headcount-code-text); padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0 0 20px; white-space:pre;">{{ $missing['rules'] }}</pre>
                     @else
                         <p style="{{ $muted }} margin:0 0 16px;">Nothing has been requested often enough yet to suggest a rule.</p>
                     @endif
@@ -589,7 +590,7 @@
                                                 <td style="{{ $num }}">{{ $n($row['count']) }}</td>
                                                 <td style="{{ $td }}">
                                                     @if ($rule)
-                                                        <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px;">{{ $row['rule'] }}</code>
+                                                        <code style="background:var(--headcount-fill); padding:1px 5px; border-radius:4px; font-size:12px;">{{ $row['rule'] }}</code>
                                                     @else
                                                         <span style="{{ $muted }} font-size:12px;">{{ $row['note'] }}</span>
                                                     @endif
@@ -616,7 +617,7 @@
         @endif
     @endif
 
-    <footer style="{{ $outside }} border-top:1px solid rgba(148,163,184,.4); padding-top:16px;">
+    <footer style="{{ $outside }} border-top:1px solid var(--headcount-divider); padding-top:16px;">
         <p style="margin:0 0 6px;">
             <strong>How this is counted.</strong>
             A browser counts as a person once it shows a real browser's signs that day:

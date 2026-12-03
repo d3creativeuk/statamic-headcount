@@ -8,6 +8,14 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added
+
+- **Dark mode.** The utility and the dashboard widget follow the Control Panel into dark mode,
+  with cards in the same greys as Statamic's own panels, rather than staying as white panels on
+  a dark page. They use Statamic's theme colours, so a custom Control Panel theme carries
+  through. Like the hover tooltips, this comes from the addon's stylesheet, which Statamic
+  publishes when it runs `statamic:install`.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
