@@ -105,8 +105,9 @@ class ControlPanelTest extends TestCase
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'type' => '{{ 7*7 }}']));
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90]));
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90, 'show' => 'x']));
-        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'bots']));
-        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'missing']));
+        // The chart is on the Traffic tab; the others compile only the tabs.
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'bots']), chart: false);
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'missing']), chart: false);
     }
 
     public function test_each_tab_shows_its_own_sections_and_links_keep_the_tab(): void
@@ -119,12 +120,18 @@ class ControlPanelTest extends TestCase
         $this->assertStringNotContainsString('Bots by name', $traffic);
         $this->assertStringContainsString('model-value="traffic"', $traffic);
 
+        // The headline split and the chart are on the Traffic tab only, so
+        // the other tabs open short.
+        $this->assertStringContainsString('Who requested your pages', $traffic);
+        $this->assertStringContainsString('Page requests per day', $traffic);
+
         $bots = $this->utility(['days' => 7, 'tab' => 'bots']);
         $this->assertStringContainsString('Bots by name', $bots);
         $this->assertStringNotContainsString('By type of traffic', $bots);
-        // The period links and the chart's filter keep the open tab.
+        $this->assertStringNotContainsString('Who requested your pages', $bots);
+        $this->assertStringNotContainsString('Page requests per day', $bots);
+        // The period links keep the open tab.
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=30&amp;tab=bots"#', $bots);
-        $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bots&amp;tab=bots\#hc-daily"#', $bots);
 
         $missing = $this->utility(['days' => 7, 'tab' => 'missing']);
         $this->assertStringContainsString('Missing pages bots asked for', $missing);
@@ -143,22 +150,26 @@ class ControlPanelTest extends TestCase
 
     /**
      * Vue compiles whatever isn't inside a v-pre block. That part must be
-     * containers, the chart's fixed heading, the combobox and the tabs, whose
-     * options, names and handlers are attributes, which Vue never interpolates.
+     * containers, the tabs and, on the Traffic tab, the chart's fixed heading
+     * and its combobox, whose options, names and handlers are attributes,
+     * which Vue never interpolates.
      */
-    private function assertOnlyTheComboboxIsCompiled(string $html): void
+    private function assertOnlyTheComboboxIsCompiled(string $html, bool $chart = true): void
     {
         $dom = $this->compiledPart($html);
 
-        $this->assertSame(1, $dom->getElementsByTagName('ui-combobox')->length);
-        $this->assertSame('Page requests per day', trim(preg_replace('/\s+/', ' ', $dom->textContent)));
+        $this->assertSame($chart ? 1 : 0, $dom->getElementsByTagName('ui-combobox')->length);
+        $this->assertSame($chart ? 'Page requests per day' : '', trim(preg_replace('/\s+/', ' ', $dom->textContent)));
 
         $tags = [];
         foreach ($dom->getElementsByTagName('*') as $element) {
             $tags[$element->tagName] = true;
         }
         $this->assertEqualsCanonicalizing(
-            ['main', 'div', 'section', 'h2', 'ui-combobox', 'template', 'span', 'ui-tabs', 'ui-tab-list', 'ui-tab-trigger', 'ui-tab-content'],
+            array_merge(
+                ['main', 'div', 'ui-tabs', 'ui-tab-list', 'ui-tab-trigger', 'ui-tab-content'],
+                $chart ? ['section', 'h2', 'ui-combobox', 'template', 'span'] : [],
+            ),
             array_keys($tags),
         );
 

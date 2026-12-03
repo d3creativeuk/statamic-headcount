@@ -16,10 +16,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
   GPTBot. The search box is Statamic's own combobox, so it looks like the rest of the Control
   Panel, and picking from it updates the report straight away. What's picked is scaled to fill
   the chart, and the period buttons keep it.
-- **Tabs under the chart.** Traffic (each type of traffic, and what AI crawlers and humans
-  read), Bots (every bot by name) and Missing pages, instead of one long page. The open tab is
-  in the URL, so it can be linked to and stays open when the period or the chart changes, and
-  missing pages are only worked out when their tab is opened.
+- **Tabs.** Traffic (who requested your pages, the daily chart, each type of traffic, and what
+  AI crawlers and humans read), Bots (every bot by name) and Missing pages, at the top, instead
+  of one long page. The open tab is in the URL, so it can be linked to and stays open when the
+  period changes, and missing pages are only worked out when their tab is opened.
 - **Numbers on hover.** Each segment of the daily chart and the share bar shows its own count
   and share as soon as it's hovered, in the utility and the dashboard widget. The tooltips come
   from a small plain-CSS stylesheet, the addon's first, which Statamic publishes to

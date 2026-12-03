@@ -123,7 +123,28 @@
             @endif
         </section>
     @else
+        </div>{{-- Closes the v-pre block: the tabs, and the chart in the first, are compiled. --}}
 
+        {{-- Tabs, Statamic's own, at the top so the first view is short and
+             the other tabs are in sight. Compiled like the combobox: whatever
+             prints text in the open tab sits in a v-pre block, and only the
+             open tab is rendered. Switching reloads the report through Inertia
+             with ?tab=, which every other link keeps, so a tab can be linked
+             to and stays open when the period or the chart's filter changes. --}}
+        <ui-tabs
+            model-value="{{ $tab }}"
+            v-on:update:model-value="(name) => name ? $inertia.visit({{ json_encode($url($r['days'], null, '__TAB__')) }}.replace('__TAB__', encodeURIComponent(name)), { preserveScroll: true }) : null"
+        >
+            <ui-tab-list>
+                <ui-tab-trigger name="traffic" text="Traffic"></ui-tab-trigger>
+                <ui-tab-trigger name="bots" text="Bots"></ui-tab-trigger>
+                <ui-tab-trigger name="missing" text="Missing pages"></ui-tab-trigger>
+            </ui-tab-list>
+
+            <ui-tab-content name="{{ $tab }}">
+            <div style="display:flex; flex-direction:column; gap:20px; padding-top:20px;">
+            @if ($tab === 'traffic')
+            <div v-pre style="display:contents;">
         {{-- Headline split --}}
         <section style="{{ $card }}" aria-labelledby="hc-split">
             <h2 id="hc-split" style="{{ $h2 }}">Who requested your pages</h2>
@@ -160,8 +181,7 @@
                 @endforeach
             </div>
         </section>
-
-        </div>{{-- Closes the v-pre block, for the chart's combobox. --}}
+            </div>
 
         {{-- Daily chart. Compiled for the combobox, so everything that
              prints text sits in a v-pre block of its own. --}}
@@ -330,24 +350,7 @@
             </div>
         </section>
 
-        {{-- Tabs, Statamic's own, so compiled like the combobox: the open
-             tab's content is a v-pre block of its own, and it's the only one
-             rendered. Switching reloads the report through Inertia with
-             ?tab=, which every other link keeps, so a tab can be linked to and
-             stays open when the period or the chart's filter changes. --}}
-        <ui-tabs
-            model-value="{{ $tab }}"
-            v-on:update:model-value="(name) => name ? $inertia.visit({{ json_encode($url($r['days'], null, '__TAB__')) }}.replace('__TAB__', encodeURIComponent(name)), { preserveScroll: true }) : null"
-        >
-            <ui-tab-list>
-                <ui-tab-trigger name="traffic" text="Traffic"></ui-tab-trigger>
-                <ui-tab-trigger name="bots" text="Bots"></ui-tab-trigger>
-                <ui-tab-trigger name="missing" text="Missing pages"></ui-tab-trigger>
-            </ui-tab-list>
-
-            <ui-tab-content name="{{ $tab }}">
-            <div v-pre style="display:flex; flex-direction:column; gap:20px; padding-top:20px;">
-            @if ($tab === 'traffic')
+            <div v-pre style="display:contents;">
             {{-- Breakdown by type --}}
             <section style="{{ $card }}" aria-labelledby="hc-types">
                 <h2 id="hc-types" style="{{ $h2 }}">By type of traffic</h2>
@@ -425,8 +428,9 @@
                     </section>
                 @endforeach
             </div>
-
+            </div>
             @elseif ($tab === 'bots')
+            <div v-pre style="display:contents;">
             {{-- Bots --}}
             <section style="{{ $card }}" aria-labelledby="hc-bots">
                 <h2 id="hc-bots" style="{{ $h2 }}">Bots by name</h2>
@@ -495,8 +499,9 @@
                     </div>
                 @endif
             </section>
-
+            </div>
             @else
+            <div v-pre style="display:contents;">
             {{-- Missing pages and suggested NGINX rules --}}
             @if (empty($missing['paths']))
                 <section style="{{ $card }}" aria-labelledby="hc-missing">
@@ -559,7 +564,7 @@
                     @endif
                 </section>
             @endif
-
+            </div>
             @endif
             </div>
             </ui-tab-content>
