@@ -8,7 +8,7 @@
     v-pre block. The one exception is the daily chart's <ui-combobox>,
     Statamic's own searchable dropdown, which only works compiled: it prints
     no text of its own, and its options, bot names included, go in as JSON
-    in a bound attribute, which Vue reads as data and shows as plain text.
+    in a bound attribute, which Vue reads as data and shows with v-text.
 
     Inline styles only: Statamic 6 lifts this view's content out of the CP
     layout, which drops <style> tags, and the CP's own classes change between
@@ -203,7 +203,16 @@
                         model-value="{{ $show }}"
                         v-bind:options="{{ json_encode($filterOptions) }}"
                         v-on:update:model-value="(key) => key ? $inertia.visit({{ json_encode($url($r['days'], '__SHOW__')) }}.replace('__SHOW__', encodeURIComponent(key)), { preserveScroll: true }) : null"
-                    ></ui-combobox>
+                    >
+                        {{-- Each type of bot reads as a heading, still selectable,
+                             with its bots indented under it. v-text, so the label
+                             is set as plain text. --}}
+                        <template v-slot:option="option">
+                            <span v-if="option.kind === 'bot'" style="padding-inline-start:14px;" v-text="option.label"></span>
+                            <span v-else-if="option.kind === 'type'" style="font-weight:600;" v-text="option.label"></span>
+                            <span v-else v-text="option.label"></span>
+                        </template>
+                    </ui-combobox>
                 </div>
             </div>
 

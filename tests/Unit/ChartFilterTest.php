@@ -61,16 +61,16 @@ class ChartFilterTest extends TestCase
         $this->assertSame(3, $value('bot:Some Crawler'));
     }
 
-    public function test_options_list_types_then_the_periods_bots_by_key(): void
+    public function test_options_put_each_bot_under_its_type(): void
     {
         $options = ChartFilter::options(self::REPORT);
+        $values = array_column($options, 'value');
 
-        $this->assertSame(['all', 'people', 'suspect', 'bots', 'search'], array_slice(array_column($options, 'value'), 0, 5));
-        $this->assertContains(['value' => 'ai', 'label' => 'AI crawlers'], $options);
-        $this->assertSame([
-            ['value' => 'bot:GPTBot', 'label' => 'GPTBot · AI crawlers'],
-            ['value' => 'bot:Some Crawler', 'label' => 'Some Crawler · Other bots'],
-        ], array_slice($options, -2));
+        $this->assertSame(['all', 'people', 'suspect', 'bots', 'search', 'ai', 'bot:GPTBot', 'seo'], array_slice($values, 0, 8));
+        $this->assertSame(['value' => 'bot:GPTBot', 'label' => 'GPTBot', 'kind' => 'bot'], $options[6]);
+        $this->assertSame('type', $options[5]['kind']);
+        // Other bots come last, with theirs under them.
+        $this->assertSame(['other', 'bot:Some Crawler'], array_slice($values, -2));
 
         // Every option's value resolves back to itself.
         foreach ($options as $option) {

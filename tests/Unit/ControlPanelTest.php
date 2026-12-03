@@ -129,7 +129,13 @@ class ControlPanelTest extends TestCase
         foreach ($dom->getElementsByTagName('*') as $element) {
             $tags[$element->tagName] = true;
         }
-        $this->assertEqualsCanonicalizing(['main', 'div', 'section', 'h2', 'ui-combobox'], array_keys($tags));
+        $this->assertEqualsCanonicalizing(['main', 'div', 'section', 'h2', 'ui-combobox', 'template', 'span'], array_keys($tags));
+
+        // The option slot shows labels with v-text, never a mustache.
+        $this->assertStringNotContainsString('{{', $dom->saveHTML());
+        foreach ((new \DOMXPath($dom))->query('//ui-combobox//span') as $span) {
+            $this->assertSame('option.label', $span->getAttribute('v-text'));
+        }
     }
 
     /** The addon's output with every v-pre block taken out. */
@@ -215,7 +221,7 @@ class ControlPanelTest extends TestCase
         // GPTBot gets its own current chip, its link encoded.
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bot%3AGPTBot\#hc-daily"\s+aria-current="true"#', $html);
         // The combobox gets every option as JSON in a bound attribute.
-        $this->assertStringContainsString('{&quot;value&quot;:&quot;bot:GPTBot&quot;,&quot;label&quot;:&quot;GPTBot \\u00b7 AI crawlers&quot;}', $html);
+        $this->assertStringContainsString('{&quot;value&quot;:&quot;bot:GPTBot&quot;,&quot;label&quot;:&quot;GPTBot&quot;,&quot;kind&quot;:&quot;bot&quot;}', $html);
         $this->assertStringContainsString('model-value="bot:GPTBot"', $html);
         $this->assertMatchesRegularExpression('#<th scope="col"[^>]*>GPTBot</th>#', $html);
     }

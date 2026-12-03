@@ -56,29 +56,38 @@ final class ChartFilter
     }
 
     /**
-     * Options for the chart's combobox: the types first, then every bot seen
-     * in the period, busiest first. A bot's label names its type too, so
-     * searching "AI" finds the AI crawlers by name as well as the type.
+     * Options for the chart's combobox, grouped: all traffic and its three
+     * groups, then each type of bot followed by the bots of that type seen in
+     * the period, busiest first. kind tells the view how to draw a row: a type
+     * as a heading, still selectable, and a bot indented under it.
      *
      * @param  array<string, mixed>  $report
-     * @return list<array{value: string, label: string}>
+     * @return list<array{value: string, label: string, kind: string}>
      */
     public static function options(array $report): array
     {
-        $options = [['value' => 'all', 'label' => 'All traffic']];
+        $options = [['value' => 'all', 'label' => 'All traffic', 'kind' => 'group']];
 
         foreach (self::BUCKETS as $key => $label) {
-            $options[] = ['value' => $key, 'label' => $label];
+            $options[] = ['value' => $key, 'label' => $label, 'kind' => 'group'];
+        }
+
+        $byType = [];
+
+        foreach ($report['bot_list'] ?? [] as $bot) {
+            $byType[$bot['category']][] = (string) $bot['name'];
         }
 
         foreach (Category::keys() as $category) {
-            if (Category::isBot($category)) {
-                $options[] = ['value' => $category, 'label' => Category::label($category)];
+            if (! Category::isBot($category)) {
+                continue;
             }
-        }
 
-        foreach ($report['bot_list'] ?? [] as $bot) {
-            $options[] = ['value' => 'bot:' . $bot['name'], 'label' => $bot['name'] . ' · ' . Category::label($bot['category'])];
+            $options[] = ['value' => $category, 'label' => Category::label($category), 'kind' => 'type'];
+
+            foreach ($byType[$category] ?? [] as $name) {
+                $options[] = ['value' => 'bot:' . $name, 'label' => $name, 'kind' => 'bot'];
+            }
         }
 
         return $options;
