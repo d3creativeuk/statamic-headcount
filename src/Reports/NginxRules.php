@@ -18,9 +18,14 @@ use D3Creative\Headcount\Storage\DayStore;
  *  - First path segments (/wp-admin, /.env): blocks /seg, /seg/… and /seg.…,
  *    so never for a segment any real page, term, route or public file starts
  *    with.
- *  - File types no Statamic site serves (.sql, .bak, .env…), anywhere.
+ *  - File types no Statamic site serves (.sql, .bak, .env…), anywhere,
+ *    unless this one does serve a file of that type.
  *  - PHP files other than /index.php, which is how Statamic runs: the rule's
  *    lookahead never matches /index.php, so the front controller is safe.
+ *
+ * If the site's content can't be loaded to check against, no rule is
+ * suggested at all: a rule worked out without that check could block a real
+ * page.
  */
 final class NginxRules
 {
@@ -33,6 +38,9 @@ final class NginxRules
     private const ALWAYS_PROTECTED = ['', 'cp', '!', 'img', 'vendor', 'build', 'assets', 'storage', 'css', 'js', 'fonts', 'favicon', 'robots', 'sitemap', 'index', '.well-known', 'apple-touch-icon', 'manifest', 'site', 'livewire', 'up', 'broadcasting', 'sanctum'];
 
     public const MIN_REQUESTS = 3;
+
+    /** How many files and folders in public/ servedFileTypes() looks at before giving up. */
+    public const PUBLIC_FILE_LIMIT = 50000;
 
     /**
      * @return array<string, int> path => requests, most first
@@ -61,8 +69,12 @@ final class NginxRules
 
     /**
      * First path segments that belong to something real on this site:
-     * entries, terms, Laravel routes and files in public/, plus the fixed
+     * each site's own address (/fr on a multisite install), entries, terms,
+     * asset containers, Laravel routes and files in public/, plus the fixed
      * list above. Lowercased.
+     *
+     * Throws if any of it can't be loaded, rather than leaving it out: a
+     * segment missing from this list can be suggested as a rule.
      *
      * @return array<string, true>
      */
@@ -79,28 +91,29 @@ final class NginxRules
             }
         };
 
-        try {
-            foreach (\Statamic\Facades\Entry::all() as $entry) {
-                $add($entry->uri());
-            }
-        } catch (\Throwable $e) {
-            // Without entries, every segment is still checked against the rest.
+        // An entry's uri() leaves out its site's address: a French page at
+        // /fr/contact has the URI /contact. So each site's prefix is
+        // protected on its own, or /fr would look like nothing real.
+        foreach (\Statamic\Facades\Site::all() as $site) {
+            $add(self::pathOf($site->url()));
         }
 
-        try {
-            foreach (\Statamic\Facades\Term::all() as $term) {
-                $add($term->uri());
-            }
-        } catch (\Throwable $e) {
+        foreach (\Statamic\Facades\Entry::all() as $entry) {
+            $add($entry->uri());
         }
 
-        try {
-            foreach (app('router')->getRoutes() as $route) {
-                if (! str_starts_with($route->uri(), '{')) {
-                    $add('/' . $route->uri());
-                }
+        foreach (\Statamic\Facades\Term::all() as $term) {
+            $add($term->uri());
+        }
+
+        foreach (\Statamic\Facades\AssetContainer::all() as $container) {
+            $add(self::pathOf($container->url()));
+        }
+
+        foreach (app('router')->getRoutes() as $route) {
+            if (! str_starts_with($route->uri(), '{')) {
+                $add('/' . $route->uri());
             }
-        } catch (\Throwable $e) {
         }
 
         // Hidden files aren't pages: .DS_Store, .htaccess and .user.ini are
@@ -119,19 +132,125 @@ final class NginxRules
     }
 
     /**
-     * @param  array<string, int>  $missing  path => requests
-     * @param  array<string, true>  $protected  from protectedSegments()
-     * @return array{paths: list<array{path: string, count: int, rule: ?string, note: ?string}>, segments: array<string, int>, file_types: array<string, int>, scripts: int, rules: ?string}
+     * The FILE_TYPES this site really serves, from files anywhere in
+     * public/ and in every asset container: a .key can be a Keynote
+     * download, a .yaml a public openapi.yaml. Hidden files don't count
+     * (a scanner asking for /.env is what a rule should stop). If public/
+     * is too big to look through, every type counts as served, so no
+     * file-type rule is suggested.
+     *
+     * Throws if an asset container can't be listed.
+     *
+     * @return array<string, true>
      */
-    public static function analyse(array $missing, array $protected, int $min = self::MIN_REQUESTS, int $days = 30): array
+    public static function servedFileTypes(int $limit = self::PUBLIC_FILE_LIMIT): array
     {
+        $types = array_fill_keys(self::FILE_TYPES, true);
+        $served = [];
+
+        $note = function (string $path) use ($types, &$served) {
+            $name = strtolower(basename($path));
+            $extension = pathinfo($name, PATHINFO_EXTENSION);
+
+            if (! str_starts_with($name, '.') && isset($types[$extension])) {
+                $served[$extension] = true;
+            }
+        };
+
+        $budget = $limit;
+        $seen = [];
+
+        if (! self::walk(public_path(), $note, $budget, $seen)) {
+            return $types;
+        }
+
+        foreach (\Statamic\Facades\AssetContainer::all() as $container) {
+            foreach ($container->files() as $path) {
+                $note((string) $path);
+            }
+        }
+
+        return $served;
+    }
+
+    /**
+     * Calls $file for each file under $directory, following linked folders
+     * (public/storage) once each. Hidden folders are skipped, except
+     * .well-known. False if the budget ran out.
+     *
+     * @param  array<string, true>  $seen  real paths already walked
+     */
+    private static function walk(string $directory, callable $file, int &$budget, array &$seen): bool
+    {
+        $real = realpath($directory);
+
+        if ($real === false || isset($seen[$real])) {
+            return true;
+        }
+
+        $seen[$real] = true;
+
+        foreach (@scandir($directory) ?: [] as $name) {
+            if ($name === '.' || $name === '..') {
+                continue;
+            }
+
+            if (--$budget < 0) {
+                return false;
+            }
+
+            $path = $directory . DIRECTORY_SEPARATOR . $name;
+
+            if (is_dir($path)) {
+                if ((! str_starts_with($name, '.') || $name === '.well-known') && ! self::walk($path, $file, $budget, $seen)) {
+                    return false;
+                }
+            } else {
+                $file($path);
+            }
+        }
+
+        return true;
+    }
+
+    /** The path of a site's or container's URL ("https://example.com/fr/" → "/fr/"), or null. */
+    private static function pathOf(?string $url): ?string
+    {
+        if ($url === null || $url === '') {
+            return null;
+        }
+
+        $path = parse_url($url, PHP_URL_PATH);
+
+        return is_string($path) ? '/' . ltrim($path, '/') : null;
+    }
+
+    /**
+     * @param  array<string, int>  $missing  path => requests
+     * @param  ?array<string, true>  $protected  from protectedSegments(), or null if it couldn't be worked out: then nothing gets a rule
+     * @param  array<string, true>  $served  from servedFileTypes()
+     * @return array{paths: list<array{path: string, count: int, rule: ?string, note: ?string}>, segments: array<string, int>, file_types: array<string, int>, scripts: int, rules: ?string, checked: bool}
+     */
+    public static function analyse(array $missing, ?array $protected, int $min = self::MIN_REQUESTS, int $days = 30, array $served = []): array
+    {
+        if ($protected === null) {
+            return [
+                'paths' => array_map(fn ($path, $count) => ['path' => (string) $path, 'count' => (int) $count, 'rule' => null, 'note' => 'Not checked: your site\'s pages couldn\'t be loaded.'], array_keys($missing), $missing),
+                'segments' => [],
+                'file_types' => [],
+                'scripts' => 0,
+                'rules' => null,
+                'checked' => false,
+            ];
+        }
+
         $segments = [];
         $fileTypes = [];
         $scripts = 0;
         $kinds = [];
 
         foreach ($missing as $path => $count) {
-            $kinds[$path] = self::kind((string) $path, $protected);
+            $kinds[$path] = self::kind((string) $path, $protected, $served);
 
             match ($kinds[$path]['rule']) {
                 'file' => $fileTypes[$kinds[$path]['key']] = ($fileTypes[$kinds[$path]['key']] ?? 0) + $count,
@@ -176,21 +295,40 @@ final class NginxRules
             'file_types' => $fileTypes,
             'scripts' => $scripts,
             'rules' => self::render($segments, $fileTypes, $scripts, $days),
+            'checked' => true,
         ];
     }
 
-    public static function forPeriod(int $days, ?CarbonImmutable $end = null): array
+    /**
+     * Missing pages for the period and the rules for them. If the site's
+     * content can't be loaded, the error is reported and no rule is
+     * suggested ('checked' is false).
+     */
+    public static function forPeriod(int $days, ?CarbonImmutable $end = null, int $min = self::MIN_REQUESTS): array
     {
         $missing = self::missing($days, $end);
+        $protected = [];
+        $served = [];
 
-        return self::analyse($missing, $missing === [] ? [] : self::protectedSegments(), self::MIN_REQUESTS, $days);
+        if ($missing !== []) {
+            try {
+                $protected = self::protectedSegments();
+                $served = self::servedFileTypes();
+            } catch (\Throwable $e) {
+                report($e);
+                $protected = null;
+            }
+        }
+
+        return self::analyse($missing, $protected, $min, $days, $served);
     }
 
     /**
      * @param  array<string, true>  $protected
+     * @param  array<string, true>  $served
      * @return array{rule: string, key: ?string, nested?: bool}
      */
-    private static function kind(string $path, array $protected): array
+    private static function kind(string $path, array $protected, array $served = []): array
     {
         $lower = strtolower($path);
 
@@ -206,7 +344,9 @@ final class NginxRules
             $extension = substr($last, 1);
         }
 
-        if ($extension !== null && in_array($extension, self::FILE_TYPES, true)) {
+        // A type the site serves gets no file-type rule. The path can still
+        // get a first-segment rule below, which only blocks its own name.
+        if ($extension !== null && in_array($extension, self::FILE_TYPES, true) && ! isset($served[$extension])) {
             return ['rule' => 'file', 'key' => $extension];
         }
 

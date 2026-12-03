@@ -25,6 +25,12 @@ class NginxRulesTest extends TestCase
         return "{$ip} - - [20/Nov/2026:12:00:00 +0000] \"GET {$path} HTTP/1.1\" {$status} 5 \"-\" \"{$userAgent}\"";
     }
 
+    private function setSites(array $sites): void
+    {
+        $this->app['config']->set('statamic.system.multisite', true);
+        \Statamic\Facades\Site::setSites($sites);
+    }
+
     public function test_only_not_found_responses_to_non_humans_are_recorded(): void
     {
         $this->importLines([
@@ -121,6 +127,119 @@ class NginxRulesTest extends TestCase
         $this->assertArrayHasKey('cp', $protected);
         $this->assertArrayHasKey('vendor', $protected);
         $this->assertArrayHasKey('.well-known', $protected);
+    }
+
+    /**
+     * An entry's uri() leaves out its site's prefix, so without protecting
+     * the prefix itself, bots asking for missing French pages would get /fr
+     * a rule that takes the whole French site offline.
+     */
+    public function test_a_multisite_language_prefix_never_gets_a_rule(): void
+    {
+        $this->travelTo('2026-11-21 12:00:00');
+        $this->setSites([
+            'en' => ['name' => 'English', 'url' => '/', 'locale' => 'en_GB'],
+            'fr' => ['name' => 'French', 'url' => '/fr/', 'locale' => 'fr_FR'],
+            'de' => ['name' => 'German', 'url' => 'https://example.de/de', 'locale' => 'de_DE'],
+        ]);
+
+        $this->importLines(array_merge(
+            [
+                $this->line('/fr/old-page', 404, 'python-requests/2.32.3'),
+                $this->line('/fr/ancienne-page', 404, 'python-requests/2.32.3'),
+                $this->line('/fr/wp-login', 404, 'python-requests/2.32.3'),
+            ],
+            array_fill(0, 3, $this->line('/de/alte-seite', 404, 'python-requests/2.32.3')),
+            array_fill(0, 3, $this->line('/wp-admin/', 404, 'python-requests/2.32.3')),
+        ));
+
+        $analysis = NginxRules::forPeriod(7);
+
+        $this->assertTrue($analysis['checked']);
+        $this->assertSame(['wp-admin' => 3], $analysis['segments'], 'rules still work for the rest');
+        $this->assertStringNotContainsString('fr', implode("\n", array_filter(explode("\n", $analysis['rules']), fn ($l) => str_starts_with($l, 'location'))));
+
+        $rows = collect($analysis['paths'])->keyBy('path');
+        $this->assertNull($rows['/fr/old-page']['rule']);
+        $this->assertStringContainsString('redirect', $rows['/fr/old-page']['note']);
+    }
+
+    public function test_file_types_the_site_serves_get_no_file_type_rule(): void
+    {
+        $this->app->usePublicPath($this->storage . '/public');
+        @mkdir(public_path('docs'), 0777, true);
+        touch(public_path('docs/openapi.yaml'));
+        // Hidden files aren't served pages: a scanner asking for one is
+        // still what a rule should stop.
+        touch(public_path('.user.ini'));
+        mkdir(public_path('.git'));
+        touch(public_path('.git/old.bak'));
+
+        $served = NginxRules::servedFileTypes();
+
+        $this->assertSame(['yaml' => true], $served);
+
+        $analysis = NginxRules::analyse(['/config.yaml' => 4, '/secrets.yaml' => 3, '/dump.sql' => 5, '/x.ini' => 3, '/y.bak' => 3], [], 3, 30, $served);
+
+        $this->assertSame(['sql' => 5, 'ini' => 3, 'bak' => 3], $analysis['file_types']);
+        $this->assertStringNotContainsString('yaml', implode("\n", array_filter(explode("\n", $analysis['rules']), fn ($l) => str_starts_with($l, 'location ~* \.'))));
+        // Each still gets a rule for its own name, which can't block a real .yaml file.
+        $this->assertSame(['config' => 4, 'secrets' => 3], array_intersect_key($analysis['segments'], ['config' => 1, 'secrets' => 1]));
+    }
+
+    public function test_file_types_in_asset_containers_get_no_file_type_rule(): void
+    {
+        $disk = $this->storage . '/private-assets';
+        @mkdir($disk . '/talks', 0777, true);
+        touch($disk . '/talks/launch.key');
+        $this->app['config']->set('filesystems.disks.talks', ['driver' => 'local', 'root' => $disk]);
+        // Not saved: a saved container would outlive the test.
+        $container = \Statamic\Facades\AssetContainer::make('talks')->disk('talks');
+        \Statamic\Facades\AssetContainer::shouldReceive('all')->andReturn(collect([$container]));
+
+        $this->assertArrayHasKey('key', NginxRules::servedFileTypes());
+    }
+
+    public function test_a_public_folder_too_big_to_check_gets_no_file_type_rule(): void
+    {
+        $this->app->usePublicPath($this->storage . '/public');
+        @mkdir(public_path(), 0777, true);
+        for ($i = 0; $i < 6; $i++) {
+            touch(public_path("f{$i}.txt"));
+        }
+
+        $this->assertSame([], NginxRules::servedFileTypes(6));
+        $this->assertSame(NginxRules::FILE_TYPES, array_keys(NginxRules::servedFileTypes(5)));
+    }
+
+    /**
+     * If entries or terms can't be loaded, a rule could block a real page,
+     * so none is suggested at all.
+     */
+    public function test_no_rule_is_suggested_if_the_site_cant_be_loaded(): void
+    {
+        $this->travelTo('2026-11-21 12:00:00');
+        $this->importLines(array_fill(0, 5, $this->line('/wp-admin/', 404, 'python-requests/2.32.3')));
+        \Statamic\Facades\Entry::shouldReceive('all')->andThrow(new \RuntimeException('Stache unavailable'));
+
+        $analysis = NginxRules::forPeriod(7);
+
+        $this->assertFalse($analysis['checked']);
+        $this->assertNull($analysis['rules']);
+        $this->assertSame([['path' => '/wp-admin/', 'count' => 5, 'rule' => null, 'note' => 'Not checked: your site\'s pages couldn\'t be loaded.']], $analysis['paths']);
+
+        $this->artisan('headcount:nginx-rules', ['--days' => 7])
+            ->expectsOutputToContain('couldn\'t be loaded')
+            ->doesntExpectOutputToContain('location')
+            ->assertFailed();
+
+        $this->app['view']->prependNamespace('statamic', __DIR__ . '/../Fixtures/views');
+        $data = app()->getProvider(ServiceProvider::class)->utilityData(Request::create('/cp/utilities/headcount', 'GET', ['days' => 7, 'tab' => 'missing']));
+        $html = (string) view('headcount::utilities.headcount', $data);
+
+        $this->assertStringContainsString('No rules are suggested', $html);
+        $this->assertStringNotContainsString('Suggested NGINX rules', $html);
+        $this->assertStringContainsString('/wp-admin/', $html);
     }
 
     public function test_the_command_prints_rules(): void

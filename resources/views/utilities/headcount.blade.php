@@ -35,11 +35,12 @@
     $labels = ['people' => 'Humans', 'suspect' => 'Suspected bots', 'bots' => 'Bots'];
     $show = $show ?? 'all';
     $tab = $tab ?? 'overview';
-    // The daily chart's "Show as a table" link, switched off for now. The
-    // table is still printed, hidden from sight, because the chart itself is
-    // aria-hidden and this is what a screen reader gets instead. Set to true
-    // to bring the link back.
-    $showChartTable = false;
+    // The daily chart's "Show as a table" link. The chart's numbers appear on
+    // hover, which keyboard and touch users can't do, so the link gives them
+    // the same numbers. With it off, the table is still printed, hidden from
+    // sight, because the chart itself is aria-hidden and the table is what a
+    // screen reader gets instead.
+    $showChartTable = true;
     $srOnly = 'position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;';
     // Each link keeps the other settings: changing the period keeps the
     // chart's filter and the open tab, and so on. Encoded, since a bot's name
@@ -562,6 +563,11 @@
                             <code style="background:var(--headcount-fill); padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
                         </p>
                         <pre style="user-select:all; background:var(--headcount-code-block); color:var(--headcount-code-text); padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0 0 20px; white-space:pre;">{{ $missing['rules'] }}</pre>
+                    @elseif (! $missing['checked'])
+                        <p style="{{ $muted }} margin:0 0 16px;">
+                            No rules are suggested: this site's entries, terms or files couldn't be loaded to check them against, so a rule could block a real page.
+                            The error is in your Laravel log.
+                        </p>
                     @else
                         <p style="{{ $muted }} margin:0 0 16px;">Nothing has been requested often enough yet to suggest a rule.</p>
                     @endif

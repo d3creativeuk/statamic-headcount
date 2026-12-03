@@ -39,7 +39,7 @@ The report has five tabs:
 - **Bots.** Every bot by name, with its operator and whether it was verified.
 - **Missing pages.** Paths bots asked for that don't exist, with suggested NGINX rules. See [below](#missing-pages-and-nginx-rules).
 
-Hover over a segment of the chart or the share bar to see its count.
+Hover over a segment of the chart or the share bar to see its count, or open **Show as a table** under the chart for every day's numbers.
 
 Super admins see the utility straight away. To give a role access, tick **Headcount** under Utilities in the role's permissions.
 
@@ -196,9 +196,10 @@ location ~* ^/(?!index\.php$).+\.(php\d?|phtml|phar|asp|aspx|jsp|cgi)$ { access_
 
 To keep the rules from blocking real pages:
 
-- **Nothing real is ever suggested.** A path isn't suggested if its first part belongs to an entry, a taxonomy term, a Laravel route, a file in `public/`, or Statamic itself (`/cp`, `/!/`, `/img`, `/vendor`). A missing page under a real section, such as `/blog/an-old-post`, is flagged as a possible old URL that may want a redirect instead.
-- **Only file types a Statamic site never serves** get a file-type rule. Archives such as `.zip` are left out, because they can be real downloads.
+- **Paths your site uses are left alone.** A path isn't suggested if its first part belongs to one of your sites' addresses (such as `/fr` on a multisite install), an entry, a taxonomy term, an asset container, a Laravel route, a file in `public/`, or Statamic itself (`/cp`, `/!/`, `/img`, `/vendor`). A missing page under a real section, such as `/blog/an-old-post`, is flagged as a possible old URL that may want a redirect instead.
+- **Only file types a Statamic site never serves** get a file-type rule, and only if yours doesn't serve them either: a `.yaml` file in `public/` or a `.key` file in an asset container keeps that type out of the rules. Archives such as `.zip` are left out, because they can be real downloads.
 - **Each rule needs at least 3 requests**, so a one-off typo doesn't become a rule.
+- **No rules if the check can't run.** If your entries, terms or files can't be loaded, the missing pages are still listed but no rule is suggested, and the error goes to your Laravel log.
 
 Review every line before you use it. A first-part rule blocks the whole path, and a page you create later could share it. Add the rules to your site's `server` block above the PHP location, then run `sudo nginx -t && sudo systemctl reload nginx`. On Ploi or Forge, add them through the site's NGINX configuration so they aren't overwritten.
 

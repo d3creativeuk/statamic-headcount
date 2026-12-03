@@ -6,6 +6,27 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are git-tag driven
 (`composer.json` carries no `version` field).
 
+## [Unreleased]
+
+### Fixed
+
+- **Suggested NGINX rules no longer block a whole language site.** On a multisite install with
+  sites at addresses like `/fr`, missing pages under `/fr` could produce a rule for `/fr` itself,
+  because an entry's URI doesn't include its site's prefix. Each site's address is now protected,
+  and so is each asset container's.
+- **File-type rules leave out types your site serves.** A `.yaml` file in `public/` or a `.key`
+  file in an asset container keeps that type out of the rules, so a public `openapi.yaml` or a
+  Keynote download isn't blocked.
+- **No rules are suggested if the site can't be checked.** If entries, terms, asset containers or
+  routes can't be loaded, the Missing pages tab still lists the paths but suggests no rule, and
+  `headcount:nginx-rules` stops with an error. Before, the rules were worked out without that
+  protection.
+
+### Changed
+
+- **"Show as a table" is back under the daily chart**, so keyboard and touch users can read the
+  numbers that otherwise only appear on hover.
+
 ## [1.2.0] - 2026-12-03
 
 ### Added

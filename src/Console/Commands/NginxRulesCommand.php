@@ -16,15 +16,19 @@ class NginxRulesCommand extends Command
     public function handle(): int
     {
         $days = max(1, (int) $this->option('days'));
-        $missing = NginxRules::missing($days);
+        $analysis = NginxRules::forPeriod($days, null, max(1, (int) $this->option('min')));
 
-        if ($missing === []) {
+        if ($analysis['paths'] === []) {
             $this->components->info("No bots asked for missing pages in the last {$days} days.");
 
             return self::SUCCESS;
         }
 
-        $analysis = NginxRules::analyse($missing, NginxRules::protectedSegments(), max(1, (int) $this->option('min')), $days);
+        if (! $analysis['checked']) {
+            $this->components->error('This site\'s pages couldn\'t be loaded to check the rules against, so none is suggested. The error is in your Laravel log.');
+
+            return self::FAILURE;
+        }
 
         if ($analysis['rules'] === null) {
             $this->components->warn('Bots asked for missing pages, but none often enough, or safely enough, to suggest a rule.');
