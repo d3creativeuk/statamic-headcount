@@ -34,6 +34,12 @@
     $labels = ['people' => 'Humans', 'suspect' => 'Suspected bots', 'bots' => 'Bots'];
     $show = $show ?? 'all';
     $tab = $tab ?? 'traffic';
+    // The daily chart's "Show as a table" link, switched off for now. The
+    // table is still printed, hidden from sight, because the chart itself is
+    // aria-hidden and this is what a screen reader gets instead. Set to true
+    // to bring the link back.
+    $showChartTable = false;
+    $srOnly = 'position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;';
     // Each link keeps the other settings: changing the period keeps the
     // chart's filter and the open tab, and so on. Encoded, since a bot's name
     // (show=bot:...) can hold any character.
@@ -281,8 +287,12 @@
                 // The table's extra column for a type of bot or a bot by name.
                 $extra = in_array($filter['kind'], ['category', 'bot'], true);
             @endphp
+            @if ($showChartTable)
             <details style="margin-top:12px;">
                 <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Show as a table</summary>
+            @else
+            <div style="{{ $srOnly }}">
+            @endif
                 <div style="overflow-x:auto; margin-top:8px;">
                     <table style="width:100%; border-collapse:collapse;">
                         <caption style="text-align:left; {{ $muted }} padding-bottom:6px;">Page requests per day</caption>
@@ -312,7 +322,11 @@
                         </tbody>
                     </table>
                 </div>
+            @if ($showChartTable)
             </details>
+            @else
+            </div>
+            @endif
             </div>
         </section>
 

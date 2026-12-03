@@ -15,7 +15,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
   of bot (search engines, AI crawlers, SEO tools and the rest) and every bot by name, such as
   GPTBot. The search box is Statamic's own combobox, so it looks like the rest of the Control
   Panel, and picking from it updates the report straight away. What's picked is scaled to fill
-  the chart and gets its own column in the chart's table, and the period buttons keep it.
+  the chart, and the period buttons keep it.
 - **Tabs under the chart.** Traffic (each type of traffic, and what AI crawlers and humans
   read), Bots (every bot by name) and Missing pages, instead of one long page. The open tab is
   in the URL, so it can be linked to and stays open when the period or the chart changes, and

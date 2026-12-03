@@ -78,6 +78,9 @@ class ControlPanelTest extends TestCase
         $this->assertStringContainsString('GPTBot', $html);
         $this->assertStringContainsString('/services/statamic-maintenance', $html);
         $this->assertStringContainsString('What AI crawlers read', $html);
+        // The chart's table link is switched off, but the table stays for
+        // screen readers, since the chart itself is aria-hidden.
+        $this->assertStringNotContainsString('Show as a table', $html);
         $this->assertStringContainsString('<caption', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=7"\s+aria-current="page"#', $html);
     }
