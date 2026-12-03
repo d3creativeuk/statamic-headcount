@@ -209,11 +209,13 @@
                     >
                         {{-- Each type of bot reads as a heading, still selectable,
                              with its bots indented under it. v-text, so the label
-                             is set as plain text. --}}
+                             is set as plain text. truncate, as Statamic's own rows
+                             have: each row is a button, which would centre and wrap
+                             a long name, and the list expects rows one line high. --}}
                         <template v-slot:option="option">
-                            <span v-if="option.kind === 'bot'" style="padding-inline-start:14px;" v-text="option.label"></span>
-                            <span v-else-if="option.kind === 'type'" style="font-weight:600;" v-text="option.label"></span>
-                            <span v-else v-text="option.label"></span>
+                            <span v-if="option.kind === 'bot'" class="truncate" style="padding-inline-start:14px;" v-text="option.label"></span>
+                            <span v-else-if="option.kind === 'type'" class="truncate" style="font-weight:600;" v-text="option.label"></span>
+                            <span v-else class="truncate" v-text="option.label"></span>
                         </template>
                     </ui-combobox>
                 </div>
