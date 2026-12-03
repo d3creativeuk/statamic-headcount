@@ -39,7 +39,7 @@ The report has five tabs:
 - **Bots.** Every bot by name, with its operator and whether it was verified.
 - **Missing pages.** Paths bots asked for that don't exist, with suggested NGINX rules. See [below](#missing-pages-and-nginx-rules).
 
-Hover over a segment of the chart or the share bar to see its count, or open **Show as a table** under the chart for every day's numbers.
+Hover over a segment of the chart or the share bar to see its count.
 
 Super admins see the utility straight away. To give a role access, tick **Headcount** under Utilities in the role's permissions.
 

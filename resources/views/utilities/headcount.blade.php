@@ -35,12 +35,11 @@
     $labels = ['people' => 'Humans', 'suspect' => 'Suspected bots', 'bots' => 'Bots'];
     $show = $show ?? 'all';
     $tab = $tab ?? 'overview';
-    // The daily chart's "Show as a table" link. The chart's numbers appear on
-    // hover, which keyboard and touch users can't do, so the link gives them
-    // the same numbers. With it off, the table is still printed, hidden from
-    // sight, because the chart itself is aria-hidden and the table is what a
-    // screen reader gets instead.
-    $showChartTable = true;
+    // The daily chart's "Show as a table" link, switched off for now. The
+    // table is still printed, hidden from sight, because the chart itself is
+    // aria-hidden and this is what a screen reader gets instead. Set to true
+    // to bring the link back.
+    $showChartTable = false;
     $srOnly = 'position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;';
     // Each link keeps the other settings: changing the period keeps the
     // chart's filter and the open tab, and so on. Encoded, since a bot's name

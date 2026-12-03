@@ -22,11 +22,6 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
   `headcount:nginx-rules` stops with an error. Before, the rules were worked out without that
   protection.
 
-### Changed
-
-- **"Show as a table" is back under the daily chart**, so keyboard and touch users can read the
-  numbers that otherwise only appear on hover.
-
 ## [1.2.0] - 2026-12-03
 
 ### Added

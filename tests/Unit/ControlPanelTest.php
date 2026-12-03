@@ -76,10 +76,9 @@ class ControlPanelTest extends TestCase
 
         $this->assertStringContainsString('Who requested your pages', $html);
         $this->assertStringContainsString('GPTBot', $html);
-        // The chart's numbers appear on hover, so the same numbers are a
-        // link away for keyboard and touch users. The chart is aria-hidden,
-        // so the table is also what a screen reader gets.
-        $this->assertMatchesRegularExpression('#<summary[^>]*>Show as a table</summary>#', $html);
+        // The chart's table link is switched off, but the table stays for
+        // screen readers, since the chart itself is aria-hidden.
+        $this->assertStringNotContainsString('Show as a table', $html);
         $this->assertStringContainsString('<caption', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=7"\s+aria-current="page"#', $html);
 
