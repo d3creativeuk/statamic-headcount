@@ -5,6 +5,8 @@ namespace D3Creative\Headcount\Tests\Unit;
 use D3Creative\Headcount\Classification\Catalogue;
 use D3Creative\Headcount\Classification\Category;
 use D3Creative\Headcount\Classification\Classifier;
+use D3Creative\Headcount\Reports\Report;
+use D3Creative\Headcount\Storage\DayStore;
 use D3Creative\Headcount\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -165,5 +167,24 @@ class ClassifierTest extends TestCase
         foreach (config('headcount.probes') as $pattern) {
             $this->assertNotFalse(@preg_match($pattern, '/'), $pattern);
         }
+    }
+
+    public function test_days_stored_under_a_bots_old_name_count_under_its_new_one(): void
+    {
+        $this->travelTo('2026-11-21 12:00:00');
+        $old = array_key_first(Classifier::RENAMED);
+        $bot = fn ($pages) => ['c' => Category::SCANNER, 'r' => $pages, 'p' => $pages, 'ok' => 0, 'un' => 0];
+
+        // Counted before the rename, then after, including a day with both.
+        DayStore::update('2026-11-19', fn ($day) => ['b' => [$old => $bot(2)], 'bp' => [$old => ['/.env' => 2]]] + $day);
+        DayStore::update('2026-11-20', fn ($day) => ['b' => [$old => $bot(1), Classifier::PROBES => $bot(3)]] + $day);
+        DayStore::update('2026-11-21', fn ($day) => ['b' => [Classifier::PROBES => $bot(4)], 'bp' => [Classifier::PROBES => ['/.env' => 1]]] + $day);
+
+        $report = Report::make(7);
+
+        $this->assertSame([Classifier::PROBES], array_column($report['bot_list'], 'name'));
+        $this->assertSame(10, $report['bots'][0]['p']);
+        $this->assertSame([['path' => '/.env', 'count' => 3]], $report['bots'][0]['top_paths']);
+        $this->assertSame([2, 4, 4], array_map(fn ($point) => $point['b'][Classifier::PROBES] ?? 0, array_slice($report['series'], -3)));
     }
 }

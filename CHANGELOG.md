@@ -35,6 +35,9 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Changed
 
+- **"Admin probes"** is the new, shorter name for requests for `.env`, `wp-login.php` and the
+  other probe paths, which were "Probes for secrets and admin pages". Days counted under the
+  old name are reported under the new one.
 - **New colours.** Slate blue for humans, coral for suspected bots and teal for bots, with a gap
   between the segments of the share bar.
 

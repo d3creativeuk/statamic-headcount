@@ -28,6 +28,18 @@ final class Classifier
     /**
      * @param  list<string>  $probes  Regular expressions from the config
      */
+    /** What requests for the config's probe paths are counted as. */
+    public const PROBES = 'Admin probes';
+
+    /**
+     * Names this class used to give, mapped to what it gives now. Days are
+     * stored under the name they were counted with, so Report reads an old
+     * one as the new one rather than listing the same bot twice.
+     */
+    public const RENAMED = [
+        'Probes for secrets and admin pages' => self::PROBES,
+    ];
+
     public function __construct(private readonly array $probes = []) {}
 
     public static function fromConfig(): self
@@ -46,7 +58,7 @@ final class Classifier
 
         if ($ua === '' || $ua === '-') {
             return $this->isProbe($hit->path)
-                ? $this->result(Category::SCANNER, 'Probes for secrets and admin pages')
+                ? $this->result(Category::SCANNER, self::PROBES)
                 : $this->result(Category::LIBRARY, 'No user agent');
         }
 
@@ -61,7 +73,7 @@ final class Classifier
         }
 
         if ($this->isProbe($hit->path)) {
-            return $this->result(Category::SCANNER, 'Probes for secrets and admin pages');
+            return $this->result(Category::SCANNER, self::PROBES);
         }
 
         $browserLike = self::looksLikeBrowser($ua);

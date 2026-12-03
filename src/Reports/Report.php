@@ -5,6 +5,7 @@ namespace D3Creative\Headcount\Reports;
 use Carbon\CarbonImmutable;
 use D3Creative\Headcount\Classification\Catalogue;
 use D3Creative\Headcount\Classification\Category;
+use D3Creative\Headcount\Classification\Classifier;
 use D3Creative\Headcount\Storage\DayStore;
 
 /**
@@ -57,6 +58,8 @@ final class Report
                 }
 
                 foreach ((array) ($day['b'] ?? []) as $name => $bot) {
+                    // A day counted before a bot was renamed is read under its new name.
+                    $name = Classifier::RENAMED[(string) $name] ?? (string) $name;
                     $bots[$name] ??= ['name' => (string) $name, 'category' => $bot['c'] ?? Category::OTHER, 'r' => 0, 'p' => 0, 'ok' => 0, 'un' => 0];
 
                     foreach (['r', 'p', 'ok', 'un'] as $field) {
@@ -64,7 +67,7 @@ final class Report
                     }
 
                     if ((int) ($bot['p'] ?? 0) > 0) {
-                        $point['b'][(string) $name] = (int) $bot['p'];
+                        $point['b'][$name] = ($point['b'][$name] ?? 0) + (int) $bot['p'];
                     }
                 }
 
@@ -75,6 +78,8 @@ final class Report
                 }
 
                 foreach ((array) ($day['bp'] ?? []) as $name => $counts) {
+                    $name = Classifier::RENAMED[(string) $name] ?? (string) $name;
+
                     foreach ((array) $counts as $path => $count) {
                         $botPaths[$name][(string) $path] = ($botPaths[$name][(string) $path] ?? 0) + (int) $count;
                     }
