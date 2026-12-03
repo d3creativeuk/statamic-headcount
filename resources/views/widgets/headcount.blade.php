@@ -1,9 +1,12 @@
 {{-- Dashboard widget. v-pre and inline styles for the same reasons as the utility view. --}}
 @php
     $t = $report['totals'];
-    $colours = ['people' => '#88C28A', 'suspect' => '#DFA36D', 'bots' => '#BBA3E8'];
+    // One custom property per type of traffic, set on the root below, so a
+    // colourway can be tried by editing three values on that element.
+    $palette = '--headcount-humans:#88C28A; --headcount-suspected:#DFA36D; --headcount-bots:#BBA3E8;';
+    $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
 @endphp
-<div v-pre style="background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:10px; padding:16px 20px;">
+<div v-pre style="{{ $palette }} background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:10px; padding:16px 20px;">
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:12px;">
         <h2 style="font-size:15px; font-weight:600; color:#0f172a; margin:0;">Headcount</h2>
         <span style="font-size:12px; color:#475569;">Last {{ $report['days'] }} days</span>

@@ -23,7 +23,10 @@
     $th = 'text-align:left; font-weight:600; font-size:12px; color:#475569; padding:8px 10px; border-bottom:1px solid #e2e8f0; white-space:nowrap;';
     $td = 'padding:8px 10px; border-bottom:1px solid #f1f5f9; font-size:13px; vertical-align:top;';
     $num = $td . ' text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;';
-    $colours = ['people' => '#88C28A', 'suspect' => '#DFA36D', 'bots' => '#BBA3E8'];
+    // One custom property per type of traffic, set on the root below, so a
+    // colourway can be tried by editing three values on that element.
+    $palette = '--headcount-humans:#88C28A; --headcount-suspected:#DFA36D; --headcount-bots:#BBA3E8;';
+    $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
     $url = fn ($days) => cp_route('utilities.headcount') . '?days=' . $days;
 @endphp
 
@@ -32,7 +35,7 @@
 @section('title', 'Headcount')
 
 @section('content')
-<div v-pre style="display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
+<div v-pre style="{{ $palette }} display:flex; flex-direction:column; gap:20px; padding-bottom:40px;">
 
     <header style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:32px 0 0;">
         <div>
