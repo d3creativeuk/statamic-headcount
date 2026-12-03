@@ -31,6 +31,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
   file types a Statamic site never serves (`.sql`, `.bak`), and script files other than
   `/index.php`. Nothing that belongs to an entry, term, route or public file is ever suggested,
   and a missing page under a real section is flagged as a possible old URL to redirect instead.
+  Hidden files in `public/`, such as a Mac's `.DS_Store`, don't count as part of the site.
 - **`headcount:nginx-rules`** prints the same rules in the terminal.
 
 ### Changed

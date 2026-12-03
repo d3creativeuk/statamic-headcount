@@ -103,8 +103,12 @@ final class NginxRules
         } catch (\Throwable $e) {
         }
 
+        // Hidden files aren't pages: .DS_Store, .htaccess and .user.ini are
+        // there for the Mac, Apache or PHP, and a scanner asking for one is
+        // exactly what a rule should stop. .well-known, the one hidden folder
+        // meant to be served, is in the fixed list.
         foreach (@scandir(public_path()) ?: [] as $file) {
-            if ($file !== '.' && $file !== '..') {
+            if (! str_starts_with($file, '.')) {
                 $add('/' . $file);
             }
         }

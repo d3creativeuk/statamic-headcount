@@ -159,4 +159,26 @@ class NginxRulesTest extends TestCase
         $this->assertNull($provider->utilityData(Request::create('/', 'GET', ['days' => 7]))['missing']);
         $this->assertNotNull($provider->utilityData(Request::create('/', 'GET', ['days' => 7, 'tab' => 'missing']))['missing']);
     }
+
+    public function test_hidden_files_in_public_are_not_protected(): void
+    {
+        $this->app->usePublicPath($this->storage . '/public');
+        @mkdir(public_path(), 0777, true);
+        touch(public_path('.DS_Store'));
+        touch(public_path('.htaccess'));
+        touch(public_path('humans.txt'));
+
+        $protected = NginxRules::protectedSegments();
+
+        $this->assertArrayHasKey('humans', $protected);
+        $this->assertArrayHasKey('.well-known', $protected);
+        $this->assertArrayNotHasKey('.ds_store', $protected);
+        $this->assertArrayNotHasKey('.htaccess', $protected);
+
+        // So a scanner asking for one gets a rule rather than "matches a real file".
+        $row = NginxRules::analyse(['/.DS_Store' => 5], $protected)['paths'][0];
+        $this->assertNotNull($row['rule']);
+        $this->assertStringContainsString('.ds_store', strtolower($row['rule']));
+        $this->assertNull($row['note']);
+    }
 }
