@@ -31,8 +31,10 @@
     $show = $show ?? 'all';
     // Each link keeps the other setting, so changing the period keeps the
     // chart's filter and the other way round.
-    $url = fn ($days, $type = null) => cp_route('utilities.headcount') . '?days=' . $days
-        . (($type ?? $show) !== 'all' ? '&show=' . ($type ?? $show) : '');
+    // Encoded, since a bot's name (show=bot:...) can hold any character.
+    $url = fn ($days, $type = null) => cp_route('utilities.headcount') . '?' . http_build_query(
+        ['days' => $days] + (($type ?? $show) !== 'all' ? ['show' => $type ?? $show] : [])
+    );
     // "1 human", "2 humans" for the hover titles.
     $count = fn ($value, $singular) => $n($value) . ' ' . \Illuminate\Support\Str::plural($singular, (int) $value);
     $singular = ['people' => 'human', 'suspect' => 'suspected bot', 'bots' => 'bot'];
@@ -148,53 +150,104 @@
         {{-- Daily chart --}}
         <section style="{{ $card }}" aria-labelledby="hc-daily">
             <h2 id="hc-daily" style="{{ $h2 }}">Page requests per day</h2>
-            {{-- The legend doubles as the filter. Links rather than script, so the
-                 view stays free of JavaScript; #hc-daily brings the reader back
-                 to the chart after the reload. --}}
-            <nav aria-label="Type of traffic" style="margin:0 0 12px;">
-                <ul style="display:flex; flex-wrap:wrap; gap:4px; list-style:none; margin:0; padding:0;">
-                    @foreach (['all' => 'All'] + $labels as $type => $label)
-                        @php $current = $type === $show; @endphp
-                        <li>
-                            <a href="{{ $url($r['days'], $type) }}#hc-daily"
-                               @if ($current) aria-current="true" @endif
-                               style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; font-size:13px; text-decoration:none; {{ $current ? 'background:#f1f5f9; color:#0f172a; font-weight:600;' : 'color:#475569;' }}">
-                                @if ($type === 'all')
-                                    <span aria-hidden="true" style="display:inline-flex; gap:1px;">
-                                        @foreach (array_keys($labels) as $key)
-                                            <span style="display:inline-block; width:4px; height:10px; background:{{ $colours[$key] }}; border-radius:1px;"></span>
-                                        @endforeach
-                                    </span>
-                                @else
-                                    <span aria-hidden="true" style="display:inline-block; width:10px; height:10px; background:{{ $colours[$type] }}; border-radius:2px;"></span>
-                                @endif
-                                {{ $label }}
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-            </nav>
+            {{-- The legend doubles as the quick filter, and the search box
+                 reaches every type of bot and every bot by name. Links and a
+                 GET form rather than script, so the view stays free of
+                 JavaScript; #hc-daily brings the reader back to the chart. --}}
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin:0 0 12px;">
+                <nav aria-label="Type of traffic">
+                    <ul style="display:flex; flex-wrap:wrap; gap:4px; list-style:none; margin:0; padding:0;">
+                        @php
+                            $chips = ['all' => 'All'] + $labels;
+                            // A type of bot or a bot picked in the search box gets a chip of its own.
+                            if (! isset($chips[$show])) {
+                                $chips[$show] = $filter['label'];
+                            }
+                        @endphp
+                        @foreach ($chips as $type => $label)
+                            @php $current = $type === $show; @endphp
+                            <li>
+                                <a href="{{ $url($r['days'], $type) }}#hc-daily"
+                                   @if ($current) aria-current="true" @endif
+                                   style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; font-size:13px; text-decoration:none; {{ $current ? 'background:#f1f5f9; color:#0f172a; font-weight:600;' : 'color:#475569;' }}">
+                                    @if ($type === 'all')
+                                        <span aria-hidden="true" style="display:inline-flex; gap:1px;">
+                                            @foreach (array_keys($labels) as $key)
+                                                <span style="display:inline-block; width:4px; height:10px; background:{{ $colours[$key] }}; border-radius:1px;"></span>
+                                            @endforeach
+                                        </span>
+                                    @else
+                                        <span aria-hidden="true" style="display:inline-block; width:10px; height:10px; background:{{ $colours[isset($labels[$type]) ? $type : $filter['bucket']] }}; border-radius:2px;"></span>
+                                    @endif
+                                    {{ $label }}
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </nav>
+
+                {{-- A datalist is the browser's own searchable dropdown: type to
+                     narrow it, pick one, then Enter or Show. --}}
+                <form method="get" action="{{ cp_route('utilities.headcount') }}#hc-daily" role="search" aria-label="Show one type of traffic or bot" style="display:flex; align-items:center; gap:6px; margin:0;">
+                    <input type="hidden" name="days" value="{{ $r['days'] }}">
+                    <input type="hidden" name="show" value="{{ $show }}">
+                    <label for="hc-type" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;">Type of traffic or bot</label>
+                    <input id="hc-type" type="text" name="type" list="hc-type-options" autocomplete="off" spellcheck="false"
+                           placeholder="Search types and bots"
+                           style="width:220px; padding:5px 10px; font-size:13px; line-height:1.4; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff; color:#0f172a;">
+                    <datalist id="hc-type-options">
+                        @foreach ($filterOptions as $option)
+                            <option value="{{ $option['value'] }}" label="{{ $option['hint'] }}"></option>
+                        @endforeach
+                    </datalist>
+                    <button type="submit" style="padding:5px 12px; font-size:13px; line-height:1.4; font-weight:500; border:1px solid #cbd5e1; border-radius:6px; background:#f8fafc; color:#0f172a; cursor:pointer;">Show</button>
+                </form>
+            </div>
 
             @php
-                // Scale to what's shown, so a single type fills the chart
-                // rather than sitting under the height of all three.
-                $keys = $show === 'all' ? array_keys($labels) : [$show];
-                $max = max(1, ...array_map(fn ($p) => array_sum(array_map(fn ($k) => $p[$k], $keys)), $r['series']));
+                $stacked = $filter['kind'] === 'all';
+                // One segment per type when everything's shown, else one for
+                // what's picked, scaled so it fills the chart rather than
+                // sitting under the height of all three.
+                $segmentsFor = function (array $point) use ($stacked, $filter, $labels) {
+                    if ($stacked) {
+                        return array_map(fn ($key) => ['key' => $key, 'value' => $point[$key]], array_keys($labels));
+                    }
+
+                    return [['key' => $filter['bucket'], 'value' => \D3Creative\Headcount\Reports\ChartFilter::value($point, $filter)]];
+                };
+                $max = max(1, ...array_map(fn ($p) => array_sum(array_column($segmentsFor($p), 'value')), $r['series']));
+                $shownTotal = array_sum(array_map(fn ($p) => array_sum(array_column($segmentsFor($p), 'value')), $r['series']));
+                // "from AI crawlers", "from search engines", "from GPTBot".
+                $from = $filter['kind'] === 'category' && ! ctype_upper(substr($filter['label'], 1, 1)) ? lcfirst($filter['label']) : $filter['label'];
             @endphp
+
+            @if ($filter['unmatched'] !== null)
+                <p role="status" style="{{ $muted }} margin:0 0 12px;">Nothing matches “{{ $filter['unmatched'] }}”. Pick a type of traffic or a bot from the list.</p>
+            @elseif (! $stacked && $shownTotal === 0)
+                <p role="status" style="{{ $muted }} margin:0 0 12px;">No page requests from {{ $from }} in these {{ $r['days'] }} days.</p>
+            @endif
+
             <div aria-hidden="true" style="display:flex; align-items:flex-end; gap:{{ $r['days'] > 30 ? 1 : 3 }}px; height:160px; border-bottom:1px solid #cbd5e1;">
                 @foreach ($r['series'] as $point)
                     @php
                         $day = \Carbon\Carbon::parse($point['date'])->format('D j M');
                         $total = $point['people'] + $point['suspect'] + $point['bots'];
-                        $shown = array_sum(array_map(fn ($k) => $point[$k], $keys));
+                        $segments = $segmentsFor($point);
+                        $shown = array_sum(array_column($segments, 'value'));
                         $at = ($loop->index + 0.5) / count($r['series']);
                     @endphp
                     <div style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($shown / $max * 100, 2) }}%;">
                         {{-- A tip on each segment, so hovering one shows its own numbers. --}}
-                        @foreach ($keys as $key)
-                            @if ($point[$key] > 0)
-                                <div {{ $tip($day . ': ' . $count($point[$key], $singular[$key]) . ' (' . $pct($point[$key], $total) . '% of ' . $count($total, 'page request') . ')', $at) }}
-                                     style="flex:{{ $point[$key] }} 0 0; background:{{ $colours[$key] }};"></div>
+                        @foreach ($segments as $segment)
+                            @if ($segment['value'] > 0)
+                                @php
+                                    $what = $filter['kind'] === 'category' || $filter['kind'] === 'bot'
+                                        ? $count($segment['value'], 'page request') . ' from ' . $from
+                                        : $count($segment['value'], $singular[$segment['key']]);
+                                @endphp
+                                <div {{ $tip($day . ': ' . $what . ' (' . $pct($segment['value'], $total) . '% of ' . $count($total, 'page request') . ')', $at) }}
+                                     style="flex:{{ $segment['value'] }} 0 0; background:{{ $colours[$segment['key']] }};"></div>
                             @endif
                         @endforeach
                     </div>
@@ -205,6 +258,10 @@
                 <span>{{ \Carbon\Carbon::parse($r['end'])->format('j M') }}</span>
             </div>
 
+            @php
+                // The table's extra column for a type of bot or a bot by name.
+                $extra = in_array($filter['kind'], ['category', 'bot'], true);
+            @endphp
             <details style="margin-top:12px;">
                 <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Show as a table</summary>
                 <div style="overflow-x:auto; margin-top:8px;">
@@ -216,6 +273,9 @@
                                 <th scope="col" style="{{ $th }} text-align:right;">Humans</th>
                                 <th scope="col" style="{{ $th }} text-align:right;">Suspected bots</th>
                                 <th scope="col" style="{{ $th }} text-align:right;">Bots</th>
+                                @if ($extra)
+                                    <th scope="col" style="{{ $th }} text-align:right;">{{ $filter['label'] }}</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
@@ -225,6 +285,9 @@
                                     <td style="{{ $num }}">{{ $n($point['people']) }}</td>
                                     <td style="{{ $num }}">{{ $n($point['suspect']) }}</td>
                                     <td style="{{ $num }}">{{ $n($point['bots']) }}</td>
+                                    @if ($extra)
+                                        <td style="{{ $num }}">{{ $n(\D3Creative\Headcount\Reports\ChartFilter::value($point, $filter)) }}</td>
+                                    @endif
                                 </tr>
                             @endforeach
                         </tbody>

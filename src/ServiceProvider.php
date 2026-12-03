@@ -10,6 +10,7 @@ use D3Creative\Headcount\Console\Commands\RefreshRangesCommand;
 use D3Creative\Headcount\Console\Commands\ReportCommand;
 use D3Creative\Headcount\Http\Middleware\RecordRequest;
 use D3Creative\Headcount\Ingest\Buffer;
+use D3Creative\Headcount\Reports\ChartFilter;
 use D3Creative\Headcount\Reports\NginxRules;
 use D3Creative\Headcount\Reports\Report;
 use D3Creative\Headcount\Reports\Status;
@@ -96,10 +97,6 @@ class ServiceProvider extends AddonServiceProvider
         $days = (int) ($request?->query('days') ?? 30);
         $days = in_array($days, Report::PERIODS, true) ? $days : 30;
 
-        // Which type of traffic the daily chart shows: all three stacked, or one.
-        $show = (string) ($request?->query('show') ?? 'all');
-        $show = in_array($show, ['all', 'people', 'suspect', 'bots'], true) ? $show : 'all';
-
         if (RecordRequest::configuredForMiddleware()) {
             $size = Buffer::size();
 
@@ -112,12 +109,24 @@ class ServiceProvider extends AddonServiceProvider
             }
         }
 
+        $report = Report::make($days);
+
+        // What the daily chart shows: ?show= from a link, or ?type= typed into
+        // its search box, which wins when it names something.
+        $filter = ChartFilter::resolve(
+            is_string($show = $request?->query('show')) ? $show : 'all',
+            is_string($type = $request?->query('type')) ? $type : null,
+            $report,
+        );
+
         return [
-            'report' => Report::make($days),
+            'report' => $report,
             'missing' => $this->missingPages($days),
             'status' => Status::get(),
             'periods' => Report::PERIODS,
-            'show' => $show,
+            'show' => $filter['key'],
+            'filter' => $filter,
+            'filterOptions' => ChartFilter::options($report),
             'branded' => filter_var(config('headcount.branding.enabled', true), FILTER_VALIDATE_BOOLEAN),
         ];
     }

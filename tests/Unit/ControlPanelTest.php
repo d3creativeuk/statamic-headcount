@@ -152,6 +152,29 @@ class ControlPanelTest extends TestCase
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=30&amp;show=bots"#', $html);
     }
 
+    public function test_the_search_box_shows_one_bot_and_adds_it_to_the_table(): void
+    {
+        $this->importSample();
+
+        $html = $this->utility(['days' => 7, 'type' => 'gptbot']);
+
+        $this->assertStringContainsString('title="Fri 20 Nov: 1 page request from GPTBot (33.3% of 3 page requests)"', $html);
+        $this->assertStringNotContainsString('title="Fri 20 Nov: 1 human', $html);
+        // GPTBot gets its own current chip, its link encoded.
+        $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bot%3AGPTBot\#hc-daily"\s+aria-current="true"#', $html);
+        $this->assertStringContainsString('<option value="GPTBot" label="AI crawlers">', $html);
+        $this->assertMatchesRegularExpression('#<th scope="col"[^>]*>GPTBot</th>#', $html);
+    }
+
+    public function test_a_type_of_bot_with_nothing_in_the_period_says_so(): void
+    {
+        $this->importSample();
+
+        $html = $this->utility(['days' => 7, 'show' => 'seo']);
+
+        $this->assertStringContainsString('No page requests from SEO tools in these 7 days.', $html);
+    }
+
     public function test_an_unknown_filter_shows_all_traffic(): void
     {
         $data = app()->getProvider(ServiceProvider::class)->utilityData(Request::create('/', 'GET', ['show' => '<script>']));

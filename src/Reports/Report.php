@@ -39,7 +39,9 @@ final class Report
         for ($date = $start; $date->lte($end); $date = $date->addDay()) {
             $key = $date->toDateString();
             $day = is_file(DayStore::file($key)) ? DayStore::read($key) : null;
-            $point = ['date' => $key, 'people' => 0, 'suspect' => 0, 'bots' => 0];
+            // c and b: the day's page requests by type of traffic and by named
+            // bot, so the daily chart can show any one of them.
+            $point = ['date' => $key, 'people' => 0, 'suspect' => 0, 'bots' => 0, 'c' => [], 'b' => []];
 
             if ($day !== null) {
                 $hasData = true;
@@ -51,6 +53,7 @@ final class Report
 
                     $bucket = $category === Category::PEOPLE ? 'people' : ($category === Category::SUSPECT ? 'suspect' : 'bots');
                     $point[$bucket] += (int) ($counts['p'] ?? 0);
+                    $point['c'][$category] = ($point['c'][$category] ?? 0) + (int) ($counts['p'] ?? 0);
                 }
 
                 foreach ((array) ($day['b'] ?? []) as $name => $bot) {
@@ -58,6 +61,10 @@ final class Report
 
                     foreach (['r', 'p', 'ok', 'un'] as $field) {
                         $bots[$name][$field] += (int) ($bot[$field] ?? 0);
+                    }
+
+                    if ((int) ($bot['p'] ?? 0) > 0) {
+                        $point['b'][(string) $name] = (int) $bot['p'];
                     }
                 }
 
@@ -135,6 +142,8 @@ final class Report
             'visitor_cap' => $visitorCap,
             'categories' => $rows,
             'bots' => array_slice($botRows, 0, 30),
+            // Every bot seen in the period, busiest first, for the chart's filter.
+            'bot_names' => array_column($botRows, 'name'),
             'ai_bots' => array_values(array_filter($botRows, fn ($bot) => $bot['category'] === Category::AI)),
             'ai_paths' => self::top($paths[Category::AI] ?? [], 15),
             'people_paths' => self::top($paths[Category::PEOPLE] ?? [], 15),
