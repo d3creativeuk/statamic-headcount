@@ -14,7 +14,7 @@ Headcount counts every request on the server and sorts it:
 
 Everything stays on your server. No IP addresses or cookies are stored. See [Privacy](#privacy).
 
-![Headcount by D3 Creative](art/headcount-art.jpg)
+![Headcount by D3 Creative](https://raw.githubusercontent.com/d3creativeuk/statamic-headcount/main/art/headcount-art.jpg)
 
 ## Requirements
 
@@ -29,7 +29,7 @@ composer require d3creative/statamic-headcount
 
 That's all for the default setup. Requests are recorded from the next page load, counted every five minutes by the scheduler, and shown under **Tools → Utilities → Headcount** in the Control Panel.
 
-![The Headcount utility in the Statamic Control Panel, showing 30 days of demo traffic split into humans, suspected bots and bots](art/headcount-screenshot.jpg)
+![The Headcount utility in the Statamic Control Panel, showing 30 days of demo traffic split into humans, suspected bots and bots](https://raw.githubusercontent.com/d3creativeuk/statamic-headcount/main/art/headcount-screenshot.jpg)
 
 The report has five tabs:
 
@@ -40,6 +40,14 @@ The report has five tabs:
 - **Missing pages.** Paths bots asked for that don't exist, with suggested NGINX rules. See [below](#missing-pages-and-nginx-rules).
 
 Hover over a segment of the chart or the share bar to see its count.
+
+The utility and the widget follow the Control Panel into dark mode, using its own theme colours, so a custom Control Panel theme carries through.
+
+The hover numbers and dark mode come from a small stylesheet, which Statamic publishes when it runs `statamic:install` after Composer. If they don't appear, for example because your deploy runs Composer without its scripts, publish it yourself:
+
+```bash
+php artisan vendor:publish --tag=statamic-headcount --force
+```
 
 Super admins see the utility straight away. To give a role access, tick **Headcount** under Utilities in the role's permissions.
 
@@ -77,7 +85,7 @@ There are two sources. The default works everywhere. The access log is more comp
 
 ### Middleware
 
-Headcount adds a middleware to Laravel's `web` group. It records each request after the response has been sent, so pages don't wait for it, and appends one line to a buffer file. The scheduler counts the buffer every five minutes, and opening the utility counts what's waiting (up to 2MB, the rest is left to the scheduler) so the report is current. If the scheduler stops, recording pauses at 20MB rather than filling the disk, and the utility tells you.
+Headcount adds a middleware to Laravel's `web` group. It records each request after the response has been sent, so pages don't wait for it, and appends one line to a buffer file. The scheduler counts the buffer every five minutes, and opening the utility counts what's waiting if it's under 2MB, so the report is current. More than that is left to the scheduler. If the scheduler stops, recording pauses at 20MB rather than filling the disk, and the utility tells you.
 
 If your site uses Statamic's **full** static caching, your web server answers most pages without running PHP, so the middleware can't see them. The utility warns you about this. Use the access log instead.
 
@@ -164,7 +172,7 @@ Each request is checked in this order:
 | Fake bots | Claimed to be a verifiable bot from outside its published IP ranges |
 | Other bots | Said they were a bot, but aren't on the list |
 
-Shares are of **page requests**: everything except CSS, JavaScript, fonts, images and media. That's what most people mean by traffic.
+Shares are of **page requests**: everything except CSS, JavaScript, fonts, images, media and PDFs. That's what most people mean by traffic.
 
 ### Checking bots are who they say they are
 
@@ -205,6 +213,8 @@ Review every line before you use it. A first-part rule blocks the whole path, an
 
 `php artisan headcount:nginx-rules --days=30` prints the same rules in the terminal.
 
+The rules are for NGINX. On Apache, the list still shows what's worth blocking, but you'll need to write the rules yourself.
+
 ## Commands
 
 | Command | What it does |
@@ -214,7 +224,7 @@ Review every line before you use it. A first-part rule blocks the whole path, an
 | `headcount:import` | Reads new lines from the configured logs (every ten minutes when the source is `log`) |
 | `headcount:import <files>` | Imports whole log files once, such as older rotated logs |
 | `headcount:ranges` | Downloads the published bot IP ranges (weekly) |
-| `headcount:nginx-rules --days=30` | Suggests NGINX rules for paths bots asked for that don't exist |
+| `headcount:nginx-rules --days=30 --min=3` | Suggests NGINX rules for paths bots asked for that don't exist, leaving out anything requested fewer than `--min` times |
 | `headcount:prune` | Deletes days older than the retention period (nightly) |
 
 ## Configuration
@@ -239,7 +249,7 @@ The Control Panel is always left out. In the config file you can also leave out 
 - **No IP addresses are stored.** A visitor is a hash of IP address and user agent, keyed with your app key and the date. The same visitor gets a new, unrelated hash every day, so visits can't be linked across days. IP addresses are only used in memory, to make that hash and to check a claimed bot against its operator's ranges.
 - **No cookies and no JavaScript.** Nothing is added to your pages.
 - **No query strings.** Paths are stored without them, because they can hold email addresses or tokens.
-- **Everything stays on your server**, under `storage/app/headcount`, as daily totals. The list of visitor hashes is deleted once each day is finished. Days older than the retention period (90 by default) are deleted.
+- **Everything stays on your server**, under `storage/app/headcount`, as daily totals. The list of visitor hashes is deleted by the nightly clean-up, within two days of each day ending. Days older than the retention period (90 by default) are deleted.
 - **The only outbound requests** are the weekly downloads of the IP range lists from Google, Bing, Apple, OpenAI and Perplexity. They send nothing about your site. Set `HEADCOUNT_VERIFY=false` to make none. Nothing is ever sent to D3 Creative.
 
 If you use the access log source, your web server's own logs contain IP addresses anyway. Your privacy policy should already say how long you keep them.
@@ -252,6 +262,7 @@ The figures are a good estimate, not an exact count.
 - **Suspected bots include some people.** A privacy browser or extension that strips headers, or a visitor who leaves before the page's CSS loads, can be counted as a suspected bot.
 - **A CDN in front of your site**, such as Cloudflare with page caching, answers requests before they reach your server. Neither source sees those.
 - **Visitors are counted per day**, like Plausible. The visitor figure in the utility is daily unique visitors added up, not unique visitors over the period.
+- **Multisite.** Every site's traffic is added together in one report. There's no split by site.
 - **Very busy sites.** Each day keeps the top 300 paths per type of traffic and up to 50,000 visitor hashes. Beyond those, counts are still added up but not broken down.
 
 ## Support
