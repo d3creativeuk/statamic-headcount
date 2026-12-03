@@ -27,6 +27,15 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
+     * Plain CSS for the hover tooltips, the one thing inline styles can't do.
+     * Published to public/vendor/statamic-headcount by statamic:install, which
+     * a Statamic site runs after every Composer install or update.
+     */
+    protected $stylesheets = [
+        __DIR__ . '/../resources/css/headcount.css',
+    ];
+
+    /**
      * Below this size the utility counts what's buffered before showing the
      * report, so it's current even on a site without the scheduler. Larger
      * buffers are left to the scheduler rather than slowing the page.

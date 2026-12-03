@@ -1,0 +1,56 @@
+/*
+    Headcount: hover tooltips for the daily chart and the share bars.
+
+    The views keep inline styles (Statamic 6 drops <style> tags from utility
+    views); this file holds only what an inline style can't do, :hover and
+    ::after. Plain CSS, so the addon still has no build step. Statamic loads
+    it on every Control Panel page, so everything here is scoped to
+    [data-headcount-tip], which only Headcount's views print.
+*/
+
+[data-headcount-tip] {
+    position: relative;
+}
+
+/* Lift the hovered segment above its neighbours, so its tip isn't painted
+   under the segments and columns that come after it. */
+[data-headcount-tip]:hover {
+    z-index: 1;
+    filter: brightness(1.1);
+}
+
+[data-headcount-tip]::after {
+    content: attr(data-headcount-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+
+[data-headcount-tip]:hover::after {
+    opacity: 1;
+}
+
+/* Near either end of a bar the tip opens inward rather than off the card. */
+[data-headcount-tip-align="start"]::after {
+    left: 0;
+    transform: none;
+}
+
+[data-headcount-tip-align="end"]::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}

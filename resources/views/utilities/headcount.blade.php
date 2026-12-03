@@ -37,6 +37,7 @@
     $count = fn ($value, $singular) => $n($value) . ' ' . \Illuminate\Support\Str::plural($singular, (int) $value);
     $singular = ['people' => 'human', 'suspect' => 'suspected bot', 'bots' => 'bot'];
     $pct = fn ($part, $whole) => $whole > 0 ? round($part / $whole * 100, 1) : 0;
+    $tip = \D3Creative\Headcount\View\Tooltip::attributes(...);
 @endphp
 
 @extends('statamic::layout')
@@ -129,11 +130,17 @@
                 @endforeach
             </div>
 
-            <div aria-hidden="true" style="display:flex; gap:2px; height:14px; border-radius:7px; overflow:hidden; background:#ffffff;">
-                @foreach (['people' => $t['people_share'], 'suspect' => $t['suspect_share'], 'bots' => $t['bots_share']] as $key => $share)
-                    @if ($share > 0)
-                        <div title="{{ $labels[$key] }}: {{ $count($t[$key], 'page request') }} ({{ $share }}%)" style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
-                    @endif
+            {{-- The end segments are rounded rather than the bar clipped with
+                 overflow:hidden, which would clip the hover tips too. --}}
+            @php
+                $segments = array_filter(['people' => $t['people_share'], 'suspect' => $t['suspect_share'], 'bots' => $t['bots_share']], fn ($share) => $share > 0);
+                $before = 0;
+            @endphp
+            <div aria-hidden="true" style="display:flex; gap:2px; height:14px;">
+                @foreach ($segments as $key => $share)
+                    <div {{ $tip($labels[$key] . ': ' . $count($t[$key], 'page request') . ' (' . $share . '%)', ($before + $share / 2) / 100) }}
+                         style="width:{{ $share }}%; background:{{ $colours[$key] }};{{ $loop->first ? ' border-top-left-radius:7px; border-bottom-left-radius:7px;' : '' }}{{ $loop->last ? ' border-top-right-radius:7px; border-bottom-right-radius:7px;' : '' }}"></div>
+                    @php $before += $share; @endphp
                 @endforeach
             </div>
         </section>
@@ -180,12 +187,13 @@
                         $day = \Carbon\Carbon::parse($point['date'])->format('D j M');
                         $total = $point['people'] + $point['suspect'] + $point['bots'];
                         $shown = array_sum(array_map(fn ($k) => $point[$k], $keys));
+                        $at = ($loop->index + 0.5) / count($r['series']);
                     @endphp
                     <div style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($shown / $max * 100, 2) }}%;">
-                        {{-- A title on each segment, so hovering one shows its own numbers. --}}
+                        {{-- A tip on each segment, so hovering one shows its own numbers. --}}
                         @foreach ($keys as $key)
                             @if ($point[$key] > 0)
-                                <div title="{{ $day }}: {{ $count($point[$key], $singular[$key]) }} ({{ $pct($point[$key], $total) }}% of {{ $count($total, 'page request') }})"
+                                <div {{ $tip($day . ': ' . $count($point[$key], $singular[$key]) . ' (' . $pct($point[$key], $total) . '% of ' . $count($total, 'page request') . ')', $at) }}
                                      style="flex:{{ $point[$key] }} 0 0; background:{{ $colours[$key] }};"></div>
                             @endif
                         @endforeach

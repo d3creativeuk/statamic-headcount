@@ -7,6 +7,7 @@ use D3Creative\Headcount\Ingest\LogImporter;
 use D3Creative\Headcount\ServiceProvider;
 use D3Creative\Headcount\Storage\DayStore;
 use D3Creative\Headcount\Tests\TestCase;
+use D3Creative\Headcount\View\Tooltip;
 use D3Creative\Headcount\Widgets\HeadcountWidget;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -111,6 +112,31 @@ class ControlPanelTest extends TestCase
         $this->assertStringContainsString('title="Fri 20 Nov: 1 human (33.3% of 3 page requests)"', $html);
         $this->assertStringContainsString('title="Fri 20 Nov: 2 bots (66.7% of 3 page requests)"', $html);
         $this->assertStringContainsString('title="Humans: 1 page request (33.3%)"', $html);
+    }
+
+    public function test_with_the_stylesheet_published_segments_get_instant_tips_instead_of_titles(): void
+    {
+        $this->importSample();
+        $this->app->usePublicPath($this->storage . '/public');
+        @mkdir(dirname(public_path(Tooltip::STYLESHEET)), 0777, true);
+        copy(__DIR__ . '/../../resources/css/headcount.css', public_path(Tooltip::STYLESHEET));
+
+        $html = $this->utility(['days' => 7]);
+
+        $this->assertStringContainsString('data-headcount-tip="Fri 20 Nov: 2 bots (66.7% of 3 page requests)"', $html);
+        // Humans open the share bar, so their tip opens inward from its start.
+        $this->assertStringContainsString('data-headcount-tip="Humans: 1 page request (33.3%)" data-headcount-tip-align="start"', $html);
+        // Not both, or the browser's own tooltip turns up a second later.
+        $this->assertStringNotContainsString('title="Fri 20 Nov', $html);
+        $this->assertStringNotContainsString('title="Humans', $html);
+    }
+
+    public function test_the_tooltip_stylesheet_is_registered_with_the_control_panel(): void
+    {
+        $styles = \Statamic\Statamic::availableStyles(Request::create('/cp'));
+
+        $this->assertArrayHasKey('statamic-headcount', $styles);
+        $this->assertStringStartsWith('headcount.css', $styles['statamic-headcount'][0]);
     }
 
     public function test_the_daily_chart_filters_by_type_of_traffic(): void

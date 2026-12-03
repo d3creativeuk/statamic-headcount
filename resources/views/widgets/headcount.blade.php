@@ -24,11 +24,16 @@
             @endforeach
         </div>
 
-        <div aria-hidden="true" style="display:flex; gap:2px; height:10px; border-radius:5px; overflow:hidden; background:#ffffff; margin-bottom:12px;">
-            @foreach (['people' => [$t['people_share'], 'Humans'], 'suspect' => [$t['suspect_share'], 'Suspected bots'], 'bots' => [$t['bots_share'], 'Bots']] as $key => [$share, $label])
-                @if ($share > 0)
-                    <div title="{{ $label }}: {{ number_format($t[$key]) }} {{ \Illuminate\Support\Str::plural('page request', (int) $t[$key]) }} ({{ $share }}%)" style="width:{{ $share }}%; background:{{ $colours[$key] }};"></div>
-                @endif
+        {{-- End segments rounded rather than the bar clipped, which would clip the hover tips. --}}
+        @php
+            $segments = array_filter(['people' => [$t['people_share'], 'Humans'], 'suspect' => [$t['suspect_share'], 'Suspected bots'], 'bots' => [$t['bots_share'], 'Bots']], fn ($segment) => $segment[0] > 0);
+            $before = 0;
+        @endphp
+        <div aria-hidden="true" style="display:flex; gap:2px; height:10px; margin-bottom:12px;">
+            @foreach ($segments as $key => [$share, $label])
+                <div {{ \D3Creative\Headcount\View\Tooltip::attributes($label . ': ' . number_format($t[$key]) . ' ' . \Illuminate\Support\Str::plural('page request', (int) $t[$key]) . ' (' . $share . '%)', ($before + $share / 2) / 100) }}
+                     style="width:{{ $share }}%; background:{{ $colours[$key] }};{{ $loop->first ? ' border-top-left-radius:5px; border-bottom-left-radius:5px;' : '' }}{{ $loop->last ? ' border-top-right-radius:5px; border-bottom-right-radius:5px;' : '' }}"></div>
+                @php $before += $share; @endphp
             @endforeach
         </div>
 

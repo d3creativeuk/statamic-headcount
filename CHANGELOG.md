@@ -14,8 +14,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
   Humans, Suspected bots or Bots. A single type is scaled to fill the chart, and the period
   buttons keep the filter. Links rather than script, so the view still needs no JavaScript.
 - **Numbers on hover.** Each segment of the daily chart and the share bar shows its own count
-  and share when hovered, in the utility and the dashboard widget.
-
+  and share as soon as it's hovered, in the utility and the dashboard widget. The tooltips come
+  from a small plain-CSS stylesheet, the addon's first, which Statamic publishes to
+  `public/vendor/statamic-headcount` when it runs `statamic:install` after Composer. Until it's
+  published, the browser's own tooltip shows the same numbers after a pause.
 - **Missing pages bots asked for.** The utility lists paths that returned 404 or 410 to anything
   but a person, which is exactly what's still getting past the web server's own blocks, and
   suggests NGINX rules to stop them reaching PHP: first path segments (`/wp-admin`, `/.env`),
