@@ -522,46 +522,64 @@
                         so every one of these still cost your site a PHP request. Blocking them in NGINX stops that.
                     </p>
 
-                    <div style="overflow-x:auto;">
-                        <table style="width:100%; border-collapse:collapse;">
-                            <thead>
-                                <tr>
-                                    <th scope="col" style="{{ $th }}">Path</th>
-                                    <th scope="col" style="{{ $th }} text-align:right;">Requests</th>
-                                    <th scope="col" style="{{ $th }}">Suggested rule</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (array_slice($missing['paths'], 0, 20) as $row)
-                                    <tr>
-                                        <th scope="row" style="{{ $td }} text-align:left; font-weight:400; overflow-wrap:anywhere;">{{ $row['path'] }}</th>
-                                        <td style="{{ $num }}">{{ $n($row['count']) }}</td>
-                                        <td style="{{ $td }}">
-                                            @if ($row['rule'])
-                                                <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px;">{{ $row['rule'] }}</code>
-                                            @else
-                                                <span style="{{ $muted }} font-size:12px;">{{ $row['note'] }}</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                    @php
+                        // The rules first, since they're what to act on, then
+                        // what each one blocks; paths without a rule are tucked
+                        // away below with the reason.
+                        $blocked = array_values(array_filter($missing['paths'], fn ($row) => $row['rule'] !== null));
+                        $notBlocked = array_values(array_filter($missing['paths'], fn ($row) => $row['rule'] === null));
+                        $h3 = 'font-size:14px; font-weight:600; color:#0f172a; margin:0 0 4px;';
+                    @endphp
 
                     @if ($missing['rules'])
-                        <details style="margin-top:16px;">
-                            <summary style="cursor:pointer; font-size:13px; color:#1d4ed8;">Suggested NGINX rules</summary>
-                            <p style="{{ $muted }} margin:10px 0 8px;">
-                                Review every line before using it: a rule blocks the whole path, so make sure none could become a real page.
-                                Paths under a real section of your site are never suggested. Click the rules to select them all.
-                                <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
-                            </p>
-                            <pre style="user-select:all; background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0; white-space:pre;">{{ $missing['rules'] }}</pre>
-                        </details>
+                        <h3 style="{{ $h3 }}">Suggested NGINX rules</h3>
+                        <p style="{{ $muted }} margin:0 0 8px;">
+                            Review these, then add them to this site's NGINX config and reload NGINX.
+                            Each rule blocks a whole path, so check none could become a real page; paths under a real section of your site are never suggested.
+                            Click the rules to select them all.
+                            <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px;">php artisan headcount:nginx-rules</code> prints the same in the terminal.
+                        </p>
+                        <pre style="user-select:all; background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px; font-size:12px; line-height:1.6; overflow-x:auto; margin:0 0 20px; white-space:pre;">{{ $missing['rules'] }}</pre>
                     @else
-                        <p style="{{ $muted }} margin:12px 0 0;">Nothing has been requested often enough yet to suggest a rule.</p>
+                        <p style="{{ $muted }} margin:0 0 16px;">Nothing has been requested often enough yet to suggest a rule.</p>
                     @endif
+
+                    @foreach ([
+                        ['rows' => $blocked, 'title' => 'What these rules block', 'column' => 'Blocked by', 'open' => true],
+                        ['rows' => $notBlocked, 'title' => 'Not blocked (' . count($notBlocked) . ')', 'column' => 'Why not', 'open' => $blocked === []],
+                    ] as $group)
+                        @continue ($group['rows'] === [])
+                        @php $rule = $group['column'] === 'Blocked by'; @endphp
+                        <details @if ($group['open']) open @endif style="margin-top:{{ $loop->first ? 0 : 16 }}px;">
+                            <summary style="cursor:pointer; {{ $h3 }} display:list-item;">{{ $group['title'] }}</summary>
+                            <div style="overflow-x:auto; margin-top:8px;">
+                                <table style="width:100%; border-collapse:collapse;">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" style="{{ $th }}">Path</th>
+                                            <th scope="col" style="{{ $th }} text-align:right;">Requests</th>
+                                            <th scope="col" style="{{ $th }}">{{ $group['column'] }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (array_slice($group['rows'], 0, 20) as $row)
+                                            <tr>
+                                                <th scope="row" style="{{ $td }} text-align:left; font-weight:400; overflow-wrap:anywhere;">{{ $row['path'] }}</th>
+                                                <td style="{{ $num }}">{{ $n($row['count']) }}</td>
+                                                <td style="{{ $td }}">
+                                                    @if ($rule)
+                                                        <code style="background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px;">{{ $row['rule'] }}</code>
+                                                    @else
+                                                        <span style="{{ $muted }} font-size:12px;">{{ $row['note'] }}</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    @endforeach
                 </section>
             @endif
             </div>

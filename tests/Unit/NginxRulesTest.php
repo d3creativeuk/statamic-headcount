@@ -87,7 +87,7 @@ class NginxRulesTest extends TestCase
         $this->assertSame('/wp-admin', $rows['/wp-admin/install']['rule']);
         $this->assertNull($rows['/blog/an-old-post']['rule']);
         $this->assertStringContainsString('redirect', $rows['/blog/an-old-post']['note']);
-        $this->assertStringContainsString('Matches a real page', $rows['/blog']['note'], 'a real path itself, not an old URL under it');
+        $this->assertStringContainsString('A real page', $rows['/blog']['note'], 'a real path itself, not an old URL under it');
         $this->assertNull($rows['/rare-thing']['rule']);
     }
 
@@ -147,6 +147,12 @@ class NginxRulesTest extends TestCase
 
         $this->assertStringContainsString('Missing pages bots asked for', $html);
         $this->assertStringContainsString('Suggested NGINX rules', $html);
+        // The rules come first and open, then what they block, then the rest.
+        $this->assertLessThan(strpos($html, 'What these rules block'), strpos($html, 'Suggested NGINX rules'));
+        $this->assertStringContainsString('add them to this site\'s NGINX config', $html);
+        $this->assertStringContainsString('>Blocked by</th>', $html);
+        $this->assertStringContainsString('Not blocked (1)', $html);
+        $this->assertStringContainsString('>Why not</th>', $html);
         $this->assertStringContainsString('^/(wp-admin)([/.]|$)', $html);
         $this->assertStringNotContainsString('<script>x</script>', $html);
     }

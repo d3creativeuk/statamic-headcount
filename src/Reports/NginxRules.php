@@ -158,12 +158,13 @@ final class NginxRules
                 default => null,
             };
 
+            // Why a path has no rule, shown under "Why not".
             $note = $rule === null ? match ($kind['rule']) {
                 'real' => $kind['nested'] ?? false
                     ? 'Under a real section of your site. An old URL? A redirect may suit it better.'
-                    : 'Matches a real page, route or file on your site, so no rule is suggested.',
-                'unsafe' => 'Not a path NGINX rules can safely match.',
-                default => 'Fewer than ' . $min . ' requests across the paths it would share a rule with.',
+                    : 'A real page, route or file on your site.',
+                'unsafe' => 'NGINX can\'t safely match this path.',
+                default => 'Fewer than ' . $min . ' requests so far.',
             } : null;
 
             $paths[] = ['path' => (string) $path, 'count' => (int) $count, 'rule' => $rule, 'note' => $note];

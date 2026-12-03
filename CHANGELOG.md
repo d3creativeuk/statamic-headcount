@@ -32,6 +32,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
   `/index.php`. Nothing that belongs to an entry, term, route or public file is ever suggested,
   and a missing page under a real section is flagged as a possible old URL to redirect instead.
   Hidden files in `public/`, such as a Mac's `.DS_Store`, don't count as part of the site.
+  The tab leads with the rules to add to NGINX, then what each one blocks, with the paths left
+  unblocked, and why, folded away below.
 - **`headcount:nginx-rules`** prints the same rules in the terminal.
 
 ### Changed
