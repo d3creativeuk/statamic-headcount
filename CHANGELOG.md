@@ -21,7 +21,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 ### Changed
 
 - **New colours.** Slate blue for humans, coral for suspected bots and teal for bots, with a gap
-  between stacked segments.
+  between the segments of the share bar.
 
 ## [1.0.0] - 2026-11-27
 

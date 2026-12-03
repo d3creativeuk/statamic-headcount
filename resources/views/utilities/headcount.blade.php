@@ -142,7 +142,7 @@
                 @foreach ($r['series'] as $point)
                     @php $total = $point['people'] + $point['suspect'] + $point['bots']; @endphp
                     <div title="{{ \Carbon\Carbon::parse($point['date'])->format('D j M') }}: {{ $n($point['people']) }} humans, {{ $n($point['suspect']) }} suspected, {{ $n($point['bots']) }} bots"
-                         style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; gap:2px; height:{{ round($total / $r['series_max'] * 100, 2) }}%;">
+                         style="flex:1; min-width:2px; display:flex; flex-direction:column-reverse; height:{{ round($total / $r['series_max'] * 100, 2) }}%;">
                         @foreach (['people', 'suspect', 'bots'] as $key)
                             @if ($point[$key] > 0)
                                 <div style="flex:{{ $point[$key] }} 0 0; background:{{ $colours[$key] }};"></div>
