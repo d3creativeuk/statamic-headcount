@@ -44,7 +44,7 @@ class ServiceProvider extends AddonServiceProvider
     private const INLINE_FLUSH_BYTES = 2 * 1024 * 1024;
 
     /** The utility's tabs, the first open by default. */
-    public const TABS = ['traffic', 'bots', 'missing'];
+    public const TABS = ['overview', 'traffic', 'pages', 'bots', 'missing'];
 
     public function register(): void
     {

@@ -33,7 +33,7 @@
     $colours = ['people' => 'var(--headcount-humans)', 'suspect' => 'var(--headcount-suspected)', 'bots' => 'var(--headcount-bots)'];
     $labels = ['people' => 'Humans', 'suspect' => 'Suspected bots', 'bots' => 'Bots'];
     $show = $show ?? 'all';
-    $tab = $tab ?? 'traffic';
+    $tab = $tab ?? 'overview';
     // The daily chart's "Show as a table" link, switched off for now. The
     // table is still printed, hidden from sight, because the chart itself is
     // aria-hidden and this is what a screen reader gets instead. Set to true
@@ -46,7 +46,7 @@
     $url = fn ($days, $type = null, $open = null) => cp_route('utilities.headcount') . '?' . http_build_query(
         ['days' => $days]
         + (($type ?? $show) !== 'all' ? ['show' => $type ?? $show] : [])
-        + (($open ?? $tab) !== 'traffic' ? ['tab' => $open ?? $tab] : [])
+        + (($open ?? $tab) !== 'overview' ? ['tab' => $open ?? $tab] : [])
     );
     // "1 human", "2 humans" for the hover titles.
     $count = fn ($value, $singular) => $n($value) . ' ' . \Illuminate\Support\Str::plural($singular, (int) $value);
@@ -136,14 +136,16 @@
             v-on:update:model-value="(name) => name ? $inertia.visit({{ json_encode($url($r['days'], null, '__TAB__')) }}.replace('__TAB__', encodeURIComponent(name)), { preserveScroll: true }) : null"
         >
             <ui-tab-list>
+                <ui-tab-trigger name="overview" text="Overview"></ui-tab-trigger>
                 <ui-tab-trigger name="traffic" text="Traffic"></ui-tab-trigger>
+                <ui-tab-trigger name="pages" text="Top pages"></ui-tab-trigger>
                 <ui-tab-trigger name="bots" text="Bots"></ui-tab-trigger>
                 <ui-tab-trigger name="missing" text="Missing pages"></ui-tab-trigger>
             </ui-tab-list>
 
             <ui-tab-content name="{{ $tab }}">
             <div style="display:flex; flex-direction:column; gap:20px; padding-top:20px;">
-            @if ($tab === 'traffic')
+            @if ($tab === 'overview')
             <div v-pre style="display:contents;">
         {{-- Headline split --}}
         <section style="{{ $card }}" aria-labelledby="hc-split">
@@ -350,6 +352,7 @@
             </div>
         </section>
 
+            @elseif ($tab === 'traffic')
             <div v-pre style="display:contents;">
             {{-- Breakdown by type --}}
             <section style="{{ $card }}" aria-labelledby="hc-types">
@@ -397,6 +400,9 @@
                 </div>
             </section>
 
+            </div>
+            @elseif ($tab === 'pages')
+            <div v-pre style="display:contents;">
             {{-- What AI crawlers and people read --}}
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
                 @foreach ([

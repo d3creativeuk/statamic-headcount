@@ -76,25 +76,31 @@ class ControlPanelTest extends TestCase
 
         $this->assertStringContainsString('Who requested your pages', $html);
         $this->assertStringContainsString('GPTBot', $html);
-        $this->assertStringContainsString('/services/statamic-maintenance', $html);
-        $this->assertStringContainsString('What AI crawlers read', $html);
         // The chart's table link is switched off, but the table stays for
         // screen readers, since the chart itself is aria-hidden.
         $this->assertStringNotContainsString('Show as a table', $html);
         $this->assertStringContainsString('<caption', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=7"\s+aria-current="page"#', $html);
+
+        $pages = $this->utility(['days' => 7, 'tab' => 'pages']);
+        $this->assertStringContainsString('/services/statamic-maintenance', $pages);
+        $this->assertStringContainsString('What AI crawlers read', $pages);
     }
 
     public function test_visitor_supplied_text_is_escaped_and_never_compiled_by_vue(): void
     {
         $this->importSample();
 
-        $html = $this->utility(['days' => 7]);
+        // The sample's script path is in the tables on these tabs.
+        foreach (['traffic', 'bots'] as $tab) {
+            $html = $this->utility(['days' => 7, 'tab' => $tab]);
 
-        $this->assertStringNotContainsString('<script>x</script>', $html);
-        $this->assertStringContainsString('&lt;script&gt;', $html);
+            $this->assertStringNotContainsString('<script>x</script>', $html);
+            $this->assertStringContainsString('&lt;script&gt;', $html, "Tab: {$tab}");
+            $this->assertOnlyTheComboboxIsCompiled($html, chart: false);
+        }
 
-        $this->assertOnlyTheComboboxIsCompiled($html);
+        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7]));
     }
 
     public function test_only_the_combobox_is_compiled_whatever_the_filter(): void
@@ -105,25 +111,37 @@ class ControlPanelTest extends TestCase
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'type' => '{{ 7*7 }}']));
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90]));
         $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 90, 'show' => 'x']));
-        // The chart is on the Traffic tab; the others compile only the tabs.
-        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'bots']), chart: false);
-        $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => 'missing']), chart: false);
+        // The chart is on the Overview tab; the others compile only the tabs.
+        foreach (['traffic', 'pages', 'bots', 'missing'] as $tab) {
+            $this->assertOnlyTheComboboxIsCompiled($this->utility(['days' => 7, 'tab' => $tab]), chart: false);
+        }
     }
 
     public function test_each_tab_shows_its_own_sections_and_links_keep_the_tab(): void
     {
         $this->importSample();
 
-        $traffic = $this->utility(['days' => 7]);
-        $this->assertStringContainsString('By type of traffic', $traffic);
-        $this->assertStringContainsString('What AI crawlers read', $traffic);
-        $this->assertStringNotContainsString('Bots by name', $traffic);
-        $this->assertStringContainsString('model-value="traffic"', $traffic);
+        // Overview opens by default, with the headline split and the chart only.
+        $overview = $this->utility(['days' => 7]);
+        $this->assertStringContainsString('model-value="overview"', $overview);
+        $this->assertStringContainsString('Who requested your pages', $overview);
+        $this->assertStringContainsString('Page requests per day', $overview);
+        $this->assertStringNotContainsString('By type of traffic', $overview);
+        $this->assertStringNotContainsString('What AI crawlers read', $overview);
+        $this->assertStringNotContainsString('Bots by name', $overview);
+        // Links from Overview don't name the tab, since it's the default.
+        $this->assertMatchesRegularExpression('#<a href="[^"]*days=30"#', $overview);
 
-        // The headline split and the chart are on the Traffic tab only, so
-        // the other tabs open short.
-        $this->assertStringContainsString('Who requested your pages', $traffic);
-        $this->assertStringContainsString('Page requests per day', $traffic);
+        $traffic = $this->utility(['days' => 7, 'tab' => 'traffic']);
+        $this->assertStringContainsString('By type of traffic', $traffic);
+        $this->assertStringNotContainsString('What AI crawlers read', $traffic);
+        $this->assertStringNotContainsString('Who requested your pages', $traffic);
+        $this->assertStringNotContainsString('Page requests per day', $traffic);
+
+        $pages = $this->utility(['days' => 7, 'tab' => 'pages']);
+        $this->assertStringContainsString('What AI crawlers read', $pages);
+        $this->assertStringContainsString('What humans read', $pages);
+        $this->assertStringNotContainsString('By type of traffic', $pages);
 
         $bots = $this->utility(['days' => 7, 'tab' => 'bots']);
         $this->assertStringContainsString('Bots by name', $bots);
@@ -136,7 +154,7 @@ class ControlPanelTest extends TestCase
         $missing = $this->utility(['days' => 7, 'tab' => 'missing']);
         $this->assertStringContainsString('Missing pages bots asked for', $missing);
 
-        $this->assertStringContainsString('model-value="traffic"', $this->utility(['days' => 7, 'tab' => 'nonsense']));
+        $this->assertStringContainsString('model-value="overview"', $this->utility(['days' => 7, 'tab' => 'nonsense']));
     }
 
     public function test_with_nothing_recorded_everything_is_in_v_pre(): void
