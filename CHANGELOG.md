@@ -20,8 +20,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Changed
 
-- **New colours.** Ochre for humans, terracotta for suspected bots and blue for bots, with a gap
-  between stacked segments.
+- **New colours.** Soft green for humans, orange for suspected bots and lavender for bots, at the
+  same lightness and saturation, with a gap between stacked segments.
 
 ## [1.0.0] - 2026-11-27
 

@@ -1,7 +1,7 @@
 {{-- Dashboard widget. v-pre and inline styles for the same reasons as the utility view. --}}
 @php
     $t = $report['totals'];
-    $colours = ['people' => '#B38E2E', 'suspect' => '#A84B38', 'bots' => '#4F80C2'];
+    $colours = ['people' => '#88C28A', 'suspect' => '#DFA36D', 'bots' => '#BBA3E8'];
 @endphp
 <div v-pre style="background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; border-radius:10px; padding:16px 20px;">
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:12px;">
