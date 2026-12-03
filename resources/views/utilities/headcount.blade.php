@@ -204,6 +204,20 @@
                         @foreach ($chips as $type => $label)
                             @php $current = $type === $show; @endphp
                             <li>
+                                @if ($type !== 'all' && ! isset($labels[$type]))
+                                {{-- Picked in the search box: always the current one,
+                                     so it's a label with a cross to go back to all
+                                     traffic, rather than a link to itself. --}}
+                                <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 4px 4px 10px; border-radius:6px; font-size:13px; background:#f1f5f9; color:#0f172a; font-weight:600;">
+                                    <span aria-hidden="true" style="display:inline-block; width:10px; height:10px; background:{{ $colours[$filter['bucket']] }}; border-radius:2px;"></span>
+                                    <span aria-current="true">{{ $label }}</span>
+                                    <a href="{{ $url($r['days'], 'all') }}#hc-daily" data-headcount-clear
+                                       aria-label="Remove the {{ $label }} filter" title="Remove filter"
+                                       style="display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:4px; color:#64748b;">
+                                        <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg>
+                                    </a>
+                                </span>
+                                @else
                                 <a href="{{ $url($r['days'], $type) }}#hc-daily"
                                    @if ($current) aria-current="true" @endif
                                    style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; font-size:13px; text-decoration:none; {{ $current ? 'background:#f1f5f9; color:#0f172a; font-weight:600;' : 'color:#475569;' }}">
@@ -218,6 +232,7 @@
                                     @endif
                                     {{ $label }}
                                 </a>
+                                @endif
                             </li>
                         @endforeach
                     </ul>

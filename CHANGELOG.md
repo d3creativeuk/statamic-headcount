@@ -14,7 +14,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
   filter (All, Humans, Suspected bots or Bots), and a search box beside it reaches every type
   of bot (search engines, AI crawlers, SEO tools and the rest) and every bot by name, such as
   GPTBot. The search box is Statamic's own combobox, so it looks like the rest of the Control
-  Panel, and picking from it updates the report straight away. What's picked is scaled to fill
+  Panel, and picking from it updates the report straight away. A cross on its pill goes back to all traffic. What's picked is scaled to fill
   the chart, and the period buttons keep it.
 - **Tabs.** Overview (who requested your pages and the daily chart), Traffic (each type of
   traffic), Top pages (what AI crawlers and humans read), Bots (every bot by name) and Missing

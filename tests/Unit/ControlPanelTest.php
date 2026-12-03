@@ -266,6 +266,8 @@ class ControlPanelTest extends TestCase
         $this->assertStringContainsString('title="Fri 20 Nov: 2 bots', $html);
         $this->assertStringNotContainsString('title="Fri 20 Nov: 1 human', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bots\#hc-daily"\s+aria-current="true"#', $html);
+        // Humans, suspected bots and bots are always listed, so need no cross.
+        $this->assertStringNotContainsString('data-headcount-clear', $html);
         // The period links keep the filter.
         $this->assertMatchesRegularExpression('#<a href="[^"]*days=30&amp;show=bots"#', $html);
     }
@@ -278,8 +280,9 @@ class ControlPanelTest extends TestCase
 
         $this->assertStringContainsString('title="Fri 20 Nov: 1 page request from GPTBot (33.3% of 3 page requests)"', $html);
         $this->assertStringNotContainsString('title="Fri 20 Nov: 1 human', $html);
-        // GPTBot gets its own current chip, its link encoded.
-        $this->assertMatchesRegularExpression('#<a href="[^"]*days=7&amp;show=bot%3AGPTBot\#hc-daily"\s+aria-current="true"#', $html);
+        // GPTBot gets its own current chip, with a cross back to all traffic.
+        $this->assertStringContainsString('<span aria-current="true">GPTBot</span>', $html);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*days=7\#hc-daily" data-headcount-clear\s+aria-label="Remove the GPTBot filter"#', $html);
         // The combobox gets every option as JSON in a bound attribute.
         $this->assertStringContainsString('{&quot;value&quot;:&quot;bot:GPTBot&quot;,&quot;label&quot;:&quot;GPTBot&quot;,&quot;kind&quot;:&quot;bot&quot;}', $html);
         $this->assertStringContainsString('model-value="bot:GPTBot"', $html);

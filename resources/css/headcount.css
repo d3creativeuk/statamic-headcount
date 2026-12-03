@@ -5,7 +5,7 @@
     views); this file holds only what an inline style can't do, :hover and
     ::after. Plain CSS, so the addon still has no build step. Statamic loads
     it on every Control Panel page, so everything here is scoped to
-    [data-headcount-tip], which only Headcount's views print.
+    data-headcount-* attributes, which only Headcount's views print.
 */
 
 [data-headcount-tip] {
@@ -53,4 +53,11 @@
     left: auto;
     right: 0;
     transform: none;
+}
+
+/* The cross on a filter picked in the search box. */
+[data-headcount-clear]:hover,
+[data-headcount-clear]:focus-visible {
+    background: #e2e8f0;
+    color: #0f172a;
 }
