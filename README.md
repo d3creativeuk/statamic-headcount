@@ -259,6 +259,7 @@ If you use the access log source, your web server's own logs contain IP addresse
 The figures are a good estimate, not an exact count.
 
 - **Bots that use a real browser** (headless Chrome with its user agent changed) fetch assets and send browser headers like a person, so they can count as people. Those that read your sitemap or `robots.txt` are caught; those that only follow links aren't.
+- **Browser-based uptime checks** (browser checks in Better Stack, Checkly or Datadog) run a real browser with an ordinary user agent, so Headcount can't tell they're monitors. They count as people, or as suspected bots if they check your sitemap. Add the service's name to the check's user agent ("BetterStack", "Checkly" or "Datadog") and they're counted under Uptime monitors.
 - **You, checking your own sitemap,** count as a suspected bot for the rest of that day.
 - **Suspected bots include some people.** A privacy browser or extension that strips headers, or a visitor who leaves before the page's CSS loads, can be counted as a suspected bot.
 - **A CDN in front of your site**, such as Cloudflare with page caching, answers requests before they reach your server. Neither source sees those.
