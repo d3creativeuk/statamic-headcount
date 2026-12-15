@@ -86,6 +86,21 @@ class LogImportTest extends TestCase
         $this->assertSame(['/blog' => 1], $day['bp']['GPTBot']);
     }
 
+    public function test_a_headless_browser_that_reads_robots_txt_isnt_a_person(): void
+    {
+        $log = $this->line('198.51.100.9', 'GET /robots.txt HTTP/1.1', 200, self::CHROME)
+            . $this->line('198.51.100.9', 'GET /sitemap.xml HTTP/1.1', 200, self::CHROME)
+            . $this->line('198.51.100.9', 'GET /pricing HTTP/1.1', 200, self::CHROME)
+            . $this->line('198.51.100.9', 'GET /build/assets/site-abc123.css HTTP/1.1', 200, self::CHROME);
+
+        LogImporter::make()->importFile($this->logFile($log));
+
+        $day = DayStore::read('2026-11-20');
+        $this->assertArrayNotHasKey('people', $day['c'] ?? []);
+        $this->assertSame(['r' => 4, 'p' => 3], $day['c']['suspect']);
+        $this->assertSame(['people' => 0, 'suspect' => 1], $day['vis']);
+    }
+
     public function test_incremental_reads_pick_up_where_they_stopped(): void
     {
         $file = $this->logFile($this->line('198.51.100.4', 'GET /a HTTP/1.1', 200, self::GPTBOT));

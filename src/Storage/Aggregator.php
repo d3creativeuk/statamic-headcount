@@ -19,9 +19,20 @@ use D3Creative\Headcount\Support\State;
  * each request. A page and the assets it loads arrive within a second or
  * two, so they land in the same batch. A visitor stays "real" for the rest
  * of the day once it has shown those signs.
+ *
+ * A visitor that asks for a file only crawlers read (a sitemap, robots.txt)
+ * is a crawler for the rest of the day, whatever signs it shows: crawlers
+ * built on a real browser send the same headers and fetch the same assets.
  */
 final class Aggregator
 {
+    /** Values in a day's vmap. */
+    private const NOT_YET = 0;
+
+    private const REAL = 1;
+
+    private const CRAWLER = 2;
+
     public function __construct(private readonly Classifier $classifier) {}
 
     public static function make(): self
@@ -92,20 +103,30 @@ final class Aggregator
         $vmap = $day['vmap'] ?? [];
         $day['vis'] = ($day['vis'] ?? []) + ['people' => 0, 'suspect' => 0];
 
-        // Pass 1: which visitors behaved like a real browser in this batch.
+        // Pass 1: which browser-looking visitors in this batch behaved like a
+        // real browser, and which asked for a file only crawlers read.
         $real = [];
+        $crawlers = [];
 
         foreach ($hits as $hit) {
+            if (! Classifier::looksLikeBrowser($hit->userAgent)) {
+                continue;
+            }
+
+            if ($this->classifier->isCrawlerFile($hit->path)) {
+                $crawlers[$hit->visitor] = true;
+            }
+
             if ($hit->browserSignals === true || ($hit->browserSignals === null && $hit->isBrowserEvidence())) {
-                if (Classifier::looksLikeBrowser($hit->userAgent)) {
-                    $real[$hit->visitor] = true;
-                }
+                $real[$hit->visitor] = true;
             }
         }
 
         // Pass 2: count.
         foreach ($hits as $hit) {
-            $isReal = ($vmap[$hit->visitor] ?? 0) === 1 || isset($real[$hit->visitor]);
+            $known = $vmap[$hit->visitor] ?? null;
+            $isCrawler = $known === self::CRAWLER || isset($crawlers[$hit->visitor]);
+            $isReal = ! $isCrawler && ($known === self::REAL || isset($real[$hit->visitor]));
             $result = $this->classifier->classify($hit, $isReal);
             $category = $result['category'];
             $isPage = ! $hit->isAsset();
@@ -142,18 +163,25 @@ final class Aggregator
             }
 
             if ($category === Category::PEOPLE || $category === Category::SUSPECT) {
-                if (! isset($vmap[$hit->visitor])) {
+                $state = $isCrawler ? self::CRAWLER : ($isReal ? self::REAL : self::NOT_YET);
+
+                if ($known === null) {
                     if (count($vmap) < $visitorLimit) {
-                        $vmap[$hit->visitor] = $isReal ? 1 : 0;
-                        $day['vis'][$category]++;
+                        $vmap[$hit->visitor] = $state;
+                        $day['vis'][$state === self::REAL ? 'people' : 'suspect']++;
                     } else {
                         $day['vcap'] = true;
                     }
-                } elseif ($vmap[$hit->visitor] === 0 && $isReal) {
-                    // Showed it's a real browser later in the day.
-                    $vmap[$hit->visitor] = 1;
-                    $day['vis']['suspect'] = max(0, $day['vis']['suspect'] - 1);
-                    $day['vis']['people']++;
+                } elseif ($known !== $state && $known !== self::CRAWLER) {
+                    if ($known === self::REAL) {
+                        // Counted as a person, then asked for a crawler file.
+                        self::moveVisitor($day, 'people', 'suspect');
+                    } elseif ($state === self::REAL) {
+                        // Showed it's a real browser later in the day.
+                        self::moveVisitor($day, 'suspect', 'people');
+                    }
+
+                    $vmap[$hit->visitor] = $state;
                 }
             }
         }
@@ -161,6 +189,15 @@ final class Aggregator
         $day['vmap'] = $vmap;
 
         return $day;
+    }
+
+    /**
+     * @param  array<string, mixed>  $day
+     */
+    private static function moveVisitor(array &$day, string $from, string $to): void
+    {
+        $day['vis'][$from] = max(0, $day['vis'][$from] - 1);
+        $day['vis'][$to]++;
     }
 
     /**

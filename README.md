@@ -154,13 +154,13 @@ Each request is checked in this order:
 1. **A bot Headcount knows.** Matched on the user agent against a list of more than 100 bots. If its operator publishes IP ranges and the request came from outside them, it's a fake.
 2. **A probe.** Requests for files a Statamic site doesn't have, such as `/.env`, `/wp-login.php` or `/phpmyadmin`, are vulnerability scanners, whatever they claim to be.
 3. **A bot it doesn't know.** A user agent that says it's a bot ("bot", "crawler", a URL) is listed by the name it gives.
-4. **A browser.** A browser's user agent counts as a person once that visitor has shown a real browser's signs that day. Otherwise it's a suspected bot.
+4. **A browser.** A browser's user agent counts as a person once that visitor has shown a real browser's signs that day. Otherwise it's a suspected bot. A visitor that asks for a sitemap, `robots.txt`, `llms.txt` or `ads.txt` is a suspected bot for the rest of the day, whatever signs it shows: people don't open those files, and crawlers built on a real browser send the same headers. The list is `crawler_files` in the config.
 5. **Anything else** is counted with other bots.
 
 | Type | What it covers |
 |---|---|
 | Humans | Real browsers that behaved like one |
-| Suspected bots | Sent a browser's user agent but showed none of a browser's signs |
+| Suspected bots | Sent a browser's user agent but showed none of a browser's signs, or asked for a sitemap or `robots.txt` |
 | Search engines | Googlebot, Bingbot, Applebot, DuckDuckBot, YandexBot and others |
 | AI crawlers | GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot, Meta's AI crawler, Amazonbot, Bytespider, CCBot and others |
 | SEO tools | Ahrefs, Semrush, Majestic, Moz, Screaming Frog and others |
@@ -258,7 +258,8 @@ If you use the access log source, your web server's own logs contain IP addresse
 
 The figures are a good estimate, not an exact count.
 
-- **Bots that use a real browser** (headless Chrome with its user agent changed) fetch assets and send browser headers like a person, so they can count as people.
+- **Bots that use a real browser** (headless Chrome with its user agent changed) fetch assets and send browser headers like a person, so they can count as people. Those that read your sitemap or `robots.txt` are caught; those that only follow links aren't.
+- **You, checking your own sitemap,** count as a suspected bot for the rest of that day.
 - **Suspected bots include some people.** A privacy browser or extension that strips headers, or a visitor who leaves before the page's CSS loads, can be counted as a suspected bot.
 - **A CDN in front of your site**, such as Cloudflare with page caching, answers requests before they reach your server. Neither source sees those.
 - **Visitors are counted per day**, like Plausible. The visitor figure in the utility is daily unique visitors added up, not unique visitors over the period.

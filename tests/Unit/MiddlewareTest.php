@@ -80,6 +80,51 @@ class MiddlewareTest extends TestCase
         $this->assertSame(['/scripted' => 1], $day['pp']['suspect']);
     }
 
+    public function test_a_browser_that_reads_the_sitemap_is_a_crawler_for_the_day(): void
+    {
+        $this->travelTo('2026-11-20 12:00:00');
+        $headers = ['Accept-Language' => 'en-GB', 'Sec-Fetch-Mode' => 'navigate'];
+
+        // A person, and a crawler sending every header a browser does.
+        $this->record('/about', self::CHROME, $headers, ip: '203.0.113.30');
+        $this->record('/sitemap.xml', self::CHROME, $headers, ip: '203.0.113.31');
+        $this->record('/pricing', self::CHROME, $headers, ip: '203.0.113.31');
+        Aggregator::make()->flushBuffer();
+
+        $day = DayStore::read('2026-11-20');
+        $this->assertSame(['/about' => 1], $day['pp']['people']);
+        $this->assertSame(['/sitemap.xml' => 1, '/pricing' => 1], $day['pp']['suspect']);
+        $this->assertSame(['people' => 1, 'suspect' => 1], $day['vis']);
+
+        // Later that day it still isn't a person.
+        $this->record('/contact', self::CHROME, $headers, ip: '203.0.113.31');
+        Aggregator::make()->flushBuffer();
+
+        $day = DayStore::read('2026-11-20');
+        $this->assertSame(['/about' => 1], $day['pp']['people']);
+        $this->assertSame(1, $day['pp']['suspect']['/contact']);
+        $this->assertSame(['people' => 1, 'suspect' => 1], $day['vis']);
+    }
+
+    public function test_a_person_who_then_reads_the_sitemap_moves_to_suspected_bots(): void
+    {
+        $this->travelTo('2026-11-20 12:00:00');
+        $headers = ['Accept-Language' => 'en-GB', 'Sec-Fetch-Mode' => 'navigate'];
+
+        $this->record('/about', self::CHROME, $headers);
+        Aggregator::make()->flushBuffer();
+        $this->assertSame(['people' => 1, 'suspect' => 0], DayStore::read('2026-11-20')['vis']);
+
+        $this->record('/sitemap.xml', self::CHROME, $headers);
+        $this->record('/blog', self::CHROME, $headers);
+        Aggregator::make()->flushBuffer();
+
+        $day = DayStore::read('2026-11-20');
+        $this->assertSame(['people' => 0, 'suspect' => 1], $day['vis']);
+        $this->assertSame(['/about' => 1], $day['pp']['people'], 'what was already counted stays');
+        $this->assertSame(['/sitemap.xml' => 1, '/blog' => 1], $day['pp']['suspect']);
+    }
+
     public function test_the_control_panel_isnt_recorded(): void
     {
         $this->record('/cp/utilities/headcount', self::CHROME);

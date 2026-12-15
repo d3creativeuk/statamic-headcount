@@ -13,8 +13,8 @@ use D3Creative\Headcount\Support\Storage;
  *   bp    per bot name: page requests by path (top N)
  *   nf    paths that returned 404 or 410 to anything but a person (top N)
  *   vis   daily unique visitors: people, suspect
- *   vmap  today's and yesterday's browser visitors (hash => 1 real, 0 not yet),
- *         dropped by the nightly prune once the day can't change
+ *   vmap  today's and yesterday's browser visitors (hash => 1 real, 0 not yet,
+ *         2 crawler), dropped by the nightly prune once the day can't change
  */
 final class DayStore
 {

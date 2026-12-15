@@ -99,6 +99,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Files only crawlers read
+    |--------------------------------------------------------------------------
+    |
+    | People don't open a sitemap or robots.txt. A visitor with a browser's
+    | user agent that asks for one of these is counted as a suspected bot for
+    | the rest of the day, whatever headers it sends: crawlers built on a real
+    | browser send those too. Each entry is a regular expression matched
+    | against the lowercased path.
+    |
+    */
+
+    'crawler_files' => [
+        '#^/robots\.txt$#',
+        '#/[^/]*sitemap[^/]*\.xml(\.gz)?$#',
+        '#^/llms(-full)?\.txt$#',
+        '#^/(app-)?ads\.txt$#',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Checking bots are who they say they are
     |--------------------------------------------------------------------------
     |

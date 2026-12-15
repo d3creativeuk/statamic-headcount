@@ -27,7 +27,7 @@ final class Category
      */
     public const ALL = [
         self::PEOPLE => ['label' => 'Humans', 'help' => 'Real browsers that behaved like one.'],
-        self::SUSPECT => ['label' => 'Suspected bots', 'help' => 'Looked like a browser but showed none of the signs a real one does.'],
+        self::SUSPECT => ['label' => 'Suspected bots', 'help' => 'Looked like a browser but showed none of the signs a real one does, or asked for a sitemap or robots.txt.'],
         self::SEARCH => ['label' => 'Search engines', 'help' => 'Googlebot, Bingbot, Applebot and other search crawlers.'],
         self::AI => ['label' => 'AI crawlers', 'help' => 'AI training crawlers and assistants fetching pages for an answer.'],
         self::SEO => ['label' => 'SEO tools', 'help' => 'Ahrefs, Semrush, Moz and similar backlink and audit crawlers.'],

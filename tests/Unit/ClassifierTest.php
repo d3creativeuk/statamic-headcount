@@ -71,6 +71,30 @@ class ClassifierTest extends TestCase
         }
     }
 
+    public function test_a_crawler_file_is_never_a_person(): void
+    {
+        foreach (['/sitemap.xml', '/sitemap_index.xml', '/fr/sitemap.xml', '/post-sitemap.xml', '/sitemap.xml.gz', '/robots.txt', '/llms.txt', '/llms-full.txt', '/ads.txt', '/Sitemap.XML'] as $path) {
+            $this->assertTrue($this->classifier()->isCrawlerFile($path), $path);
+
+            $result = $this->classifier()->classify($this->hit(path: $path, userAgent: self::CHROME), visitorIsBrowser: true);
+            $this->assertSame(Category::SUSPECT, $result['category'], $path);
+        }
+    }
+
+    public function test_ordinary_paths_are_not_crawler_files(): void
+    {
+        foreach (['/', '/sitemap', '/glossary/sitemap', '/blog/what-is-a-sitemap', '/blog/robots.txt-explained', '/feed.xml', '/assets/sitemap-guide.pdf'] as $path) {
+            $this->assertFalse($this->classifier()->isCrawlerFile($path), $path);
+        }
+    }
+
+    public function test_every_configured_crawler_file_compiles(): void
+    {
+        foreach (config('headcount.crawler_files') as $pattern) {
+            $this->assertNotFalse(@preg_match($pattern, '/'), $pattern);
+        }
+    }
+
     public function test_a_claimed_bot_outside_its_ranges_is_fake(): void
     {
         $result = $this->classifier()->classify($this->hit(userAgent: self::GOOGLEBOT, inRanges: false));

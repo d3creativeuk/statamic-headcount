@@ -631,6 +631,7 @@
             @else
                 it sends the headers every current browser sends.
             @endif
+            One that asks for the sitemap or robots.txt is a crawler, whatever it sends.
             Bots are named by user agent and, where the operator publishes its IP ranges, checked against them.
             No IP addresses or cookies are stored: visitors are a hash that changes every day.
         </p>

@@ -6,6 +6,18 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are git-tag driven
 (`composer.json` carries no `version` field).
 
+## [Unreleased]
+
+### Fixed
+
+- **Crawlers that pass for a browser no longer count as people.** A crawler built on a real
+  browser, or a script that copies a browser's headers, could count as a person, and its
+  requests for `/sitemap.xml` came top of "What humans read". A visitor with a browser's user
+  agent that asks for a sitemap, `robots.txt`, `llms.txt` or `ads.txt` is now a suspected bot for
+  the rest of the day, whatever headers it sends, and one already counted as a person that day
+  moves to suspected bots. Change the list with `crawler_files` in the config. Days already
+  recorded keep their figures.
+
 ## [1.2.1] - 2026-12-03
 
 ### Fixed

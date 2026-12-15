@@ -14,7 +14,8 @@ use D3Creative\Headcount\Ingest\Hit;
  *  3. A user agent that says it's a bot ("bot", "crawler", a URL) but isn't
  *     one we know by name.
  *  4. A browser user agent: a person if the visitor showed signs of a real
- *     browser that day, otherwise a suspected bot.
+ *     browser that day and didn't ask for a file only crawlers read (a
+ *     sitemap, robots.txt), otherwise a suspected bot.
  *  5. Anything else: an unrecognised client, counted with other bots.
  */
 final class Classifier
@@ -25,9 +26,6 @@ final class Classifier
 
     private const BROWSER = '#^Mozilla/5\.0 \((Windows|Macintosh|iPhone|iPad|iPod|Linux|X11|Android|CrOS)[^)]*\).*(Chrome|Firefox|Safari|Edg|OPR|SamsungBrowser)/\d#';
 
-    /**
-     * @param  list<string>  $probes  Regular expressions from the config
-     */
     /** What requests for the config's probe paths are counted as. */
     public const PROBES = 'Admin probes';
 
@@ -40,16 +38,27 @@ final class Classifier
         'Probes for secrets and admin pages' => self::PROBES,
     ];
 
-    public function __construct(private readonly array $probes = []) {}
+    /**
+     * @param  list<string>  $probes  Regular expressions from the config
+     * @param  list<string>  $crawlerFiles  Regular expressions from the config
+     */
+    public function __construct(
+        private readonly array $probes = [],
+        private readonly array $crawlerFiles = [],
+    ) {}
 
     public static function fromConfig(): self
     {
-        return new self((array) config('headcount.probes', []));
+        return new self(
+            (array) config('headcount.probes', []),
+            (array) config('headcount.crawler_files', []),
+        );
     }
 
     /**
      * @param  bool  $visitorIsBrowser  The visitor showed signs of a real browser
-     *                                  (headers or asset requests) at some point that day.
+     *                                  (headers or asset requests) at some point that day,
+     *                                  and asked for no crawler file.
      * @return array{category: string, bot: ?string, verified: ?bool}
      */
     public function classify(Hit $hit, bool $visitorIsBrowser = false): array
@@ -87,7 +96,7 @@ final class Classifier
         }
 
         if ($browserLike) {
-            return $visitorIsBrowser
+            return $visitorIsBrowser && ! $this->isCrawlerFile($hit->path)
                 ? $this->result(Category::PEOPLE)
                 : $this->result(Category::SUSPECT);
         }
@@ -150,9 +159,25 @@ final class Classifier
 
     public function isProbe(string $path): bool
     {
+        return self::matchesAny($this->probes, $path);
+    }
+
+    /**
+     * A file people don't open but crawlers do, like a sitemap or robots.txt.
+     */
+    public function isCrawlerFile(string $path): bool
+    {
+        return self::matchesAny($this->crawlerFiles, $path);
+    }
+
+    /**
+     * @param  list<string>  $patterns
+     */
+    private static function matchesAny(array $patterns, string $path): bool
+    {
         $lower = strtolower($path);
 
-        foreach ($this->probes as $pattern) {
+        foreach ($patterns as $pattern) {
             if (@preg_match($pattern, $lower) === 1) {
                 return true;
             }
